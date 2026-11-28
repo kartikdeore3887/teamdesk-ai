@@ -1,0 +1,380 @@
+
+/* =========================================
+   TEAMDESK AI - PREMIUM GLASS DESIGN
+========================================= */
+
+/* DASHBOARD BACKGROUND */
+
+.ambient-bg {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+
+  background:
+    radial-gradient(
+      ellipse at 12% 5%,
+      rgba(139, 92, 246, 0.17),
+      transparent 35%
+    ),
+    radial-gradient(
+      ellipse at 88% 15%,
+      rgba(99, 102, 241, 0.13),
+      transparent 34%
+    ),
+    radial-gradient(
+      ellipse at 50% 75%,
+      rgba(192, 132, 252, 0.09),
+      transparent 42%
+    ),
+    linear-gradient(
+      135deg,
+      #f6f4ff 0%,
+      #f4f3ff 45%,
+      #f9f7ff 100%
+    );
+}
+
+.ambient-bg::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+
+  width: 440px;
+  height: 440px;
+
+  top: -180px;
+  left: 28%;
+
+  background: rgba(139, 92, 246, 0.13);
+  filter: blur(100px);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ambient-bg::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+
+  width: 400px;
+  height: 400px;
+
+  right: -120px;
+  top: 35%;
+
+  background: rgba(99, 102, 241, 0.12);
+  filter: blur(110px);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.dark .ambient-bg {
+  background:
+    radial-gradient(
+      ellipse at 12% 5%,
+      rgba(124, 58, 237, 0.20),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 90% 20%,
+      rgba(79, 70, 229, 0.16),
+      transparent 38%
+    ),
+    linear-gradient(
+      135deg,
+      #0d0e20 0%,
+      #101126 50%,
+      #0b0c19 100%
+    );
+}
+
+/* =========================================
+   GLASS PANELS
+========================================= */
+
+.glass-panel {
+  position: relative;
+
+  background: rgba(255, 255, 255, 0.88);
+
+  border: 1px solid rgba(211, 207, 238, 0.95);
+  border-radius: 20px;
+
+  box-shadow:
+    0 2px 4px rgba(41, 35, 95, 0.04),
+    0 8px 16px rgba(41, 35, 95, 0.06),
+    0 18px 35px rgba(65, 50, 140, 0.075),
+    0 30px 55px rgba(65, 50, 140, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    transform 0.3s ease;
+}
+
+.glass-panel:hover {
+  border-color: rgba(139, 92, 246, 0.45);
+
+  box-shadow:
+    0 4px 8px rgba(41, 35, 95, 0.05),
+    0 12px 25px rgba(124, 58, 237, 0.09),
+    0 25px 45px rgba(65, 50, 140, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* DARK PANELS */
+
+.dark .glass-panel {
+  background: rgba(24, 25, 45, 0.92);
+
+  border: 1px solid rgba(139, 125, 210, 0.28);
+
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.25),
+    0 12px 28px rgba(0, 0, 0, 0.25),
+    0 25px 45px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+.dark .glass-panel:hover {
+  border-color: rgba(167, 139, 250, 0.50);
+
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.32),
+    0 20px 45px rgba(124, 58, 237, 0.15);
+}
+
+/* =========================================
+   STAT CARDS
+========================================= */
+
+.glass-card {
+  position: relative;
+  overflow: hidden;
+
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.98),
+    rgba(248, 247, 255, 0.94)
+  );
+
+  border: 1px solid #dedaf1;
+  border-radius: 20px;
+
+  box-shadow:
+    0 2px 5px rgba(41, 35, 95, 0.05),
+    0 8px 18px rgba(41, 35, 95, 0.07),
+    0 18px 35px rgba(65, 50, 140, 0.075),
+    0 28px 50px rgba(65, 50, 140, 0.035),
+    inset 0 1px 0 #ffffff;
+
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+
+  transition: all 0.3s ease;
+}
+
+.glass-card::before {
+  content: "";
+  position: absolute;
+
+  top: 0;
+  left: 0;
+  right: 0;
+
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 1),
+    transparent
+  );
+
+  pointer-events: none;
+}
+
+.glass-card:hover {
+  transform: translateY(-5px);
+
+  border-color: rgba(124, 58, 237, 0.48);
+
+  box-shadow:
+    0 5px 12px rgba(41, 35, 95, 0.07),
+    0 15px 30px rgba(124, 58, 237, 0.12),
+    0 28px 50px rgba(65, 50, 140, 0.10);
+}
+
+.dark .glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(33, 35, 60, 0.98),
+    rgba(20, 22, 40, 0.98)
+  );
+
+  border: 1px solid rgba(139, 125, 210, 0.27);
+
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.25),
+    0 12px 28px rgba(0, 0, 0, 0.28),
+    0 22px 40px rgba(0, 0, 0, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+.dark .glass-card:hover {
+  border-color: rgba(167, 139, 250, 0.55);
+
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.32),
+    0 18px 40px rgba(124, 58, 237, 0.18);
+}
+
+/* =========================================
+   HEADER
+========================================= */
+
+.glass-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+
+  background: rgba(255, 255, 255, 0.82);
+
+  border-bottom: 1px solid rgba(218, 214, 240, 0.95);
+
+  box-shadow:
+    0 3px 10px rgba(41, 35, 95, 0.035),
+    0 8px 22px rgba(41, 35, 95, 0.045);
+
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.dark .glass-header {
+  background: rgba(15, 16, 31, 0.90);
+
+  border-bottom: 1px solid rgba(139, 125, 210, 0.23);
+
+  box-shadow:
+    0 4px 18px rgba(0, 0, 0, 0.28);
+}
+
+/* =========================================
+   SIDEBAR
+========================================= */
+
+.glass-sidebar {
+  background: rgba(255, 255, 255, 0.92);
+
+  border-right: 1px solid rgba(218, 214, 240, 0.95);
+
+  box-shadow:
+    5px 0 15px rgba(41, 35, 95, 0.025),
+    12px 0 35px rgba(41, 35, 95, 0.035);
+
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+}
+
+.dark .glass-sidebar {
+  background: rgba(14, 15, 29, 0.97);
+
+  border-right: 1px solid rgba(139, 125, 210, 0.23);
+
+  box-shadow:
+    5px 0 20px rgba(0, 0, 0, 0.20),
+    12px 0 35px rgba(0, 0, 0, 0.15);
+}
+
+/* =========================================
+   INPUTS
+========================================= */
+
+.glass-input {
+  color: var(--foreground);
+
+  background: rgba(255, 255, 255, 0.82);
+
+  border: 1px solid #dedaf0;
+  border-radius: 12px;
+
+  box-shadow:
+    0 2px 5px rgba(41, 35, 95, 0.04),
+    0 5px 12px rgba(41, 35, 95, 0.025);
+
+  transition: all 0.25s ease;
+}
+
+.glass-input:focus {
+  outline: none;
+
+  border-color: #9875ff;
+
+  box-shadow:
+    0 0 0 4px rgba(139, 92, 246, 0.12),
+    0 5px 15px rgba(124, 58, 237, 0.08);
+}
+
+.dark .glass-input {
+  color: var(--foreground);
+
+  background: rgba(30, 32, 53, 0.96);
+
+  border-color: rgba(139, 125, 210, 0.28);
+}
+
+.dark .glass-input option {
+  background: #17182c;
+  color: #ffffff;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+  .glass-panel,
+  .glass-card {
+    border-radius: 16px;
+  }
+
+  .ambient-bg::before {
+    width: 260px;
+    height: 260px;
+  }
+
+  .ambient-bg::after {
+    width: 240px;
+    height: 240px;
+  }
+}
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-panel,
+  .glass-card,
+  .glass-input {
+    transition: none;
+  }
+
+  .glass-card:hover {
+    transform: none;
+  }
+}
