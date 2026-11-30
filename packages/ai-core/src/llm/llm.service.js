@@ -1,7 +1,7 @@
 import { ChatOllama } from "@langchain/ollama";
 
 export const llm = new ChatOllama({
-  model: "llama3.2",
+  model: "qwen3:4b",
   temperature: 0,
   baseUrl: "http://localhost:11434",
 });

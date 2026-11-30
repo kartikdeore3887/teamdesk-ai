@@ -4,6 +4,7 @@ import { useState } from "react";
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import Dashboard from "./pages/Dashboard";
+import ChatPage from "./features/chat/ChatPage";
 
 function App() {
   const [darkMode, setDarkMode] = useState(false);
@@ -34,7 +35,14 @@ function App() {
           setMobileMenu={setMobileMenu}
         />
 
-        <Dashboard />
+        {/* Dynamic Page Rendering */}
+       {activePage === "Dashboard" ? (
+  <Dashboard />
+) : activePage === "AI Assistant" ? (
+  <ChatPage />
+) : (
+  <Dashboard />
+)}
       </main>
     </div>
   );

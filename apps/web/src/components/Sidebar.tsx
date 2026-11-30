@@ -1,4 +1,3 @@
-
 import {
   BrainCircuit,
   LayoutDashboard,
@@ -11,10 +10,9 @@ import {
   Users,
   Settings,
   CircleHelp,
-  ChevronDown,
-  MoreHorizontal,
+  ChevronsUpDown,
   X,
-  Sparkles,
+  Cpu,
 } from "lucide-react";
 
 type SidebarProps = {
@@ -57,20 +55,22 @@ export default function Sidebar({
             setActivePage(item.label);
             setMobileMenu(false);
           }}
-          className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${
+          className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-all duration-200 ${
             active
-              ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-600/20"
-              : "text-muted-foreground hover:bg-accent/80 hover:text-foreground"
+              ? "bg-violet-600/10 text-violet-700 font-semibold dark:bg-violet-500/15 dark:text-violet-300"
+              : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-200"
           }`}
         >
           {active && (
-            <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-white/80" />
+            <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-violet-600 dark:bg-violet-400" />
           )}
 
           <Icon
             size={18}
-            className={`shrink-0 transition-transform group-hover:scale-110 ${
-              active ? "text-white" : ""
+            className={`shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+              active
+                ? "text-violet-600 dark:text-violet-400"
+                : "text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
             }`}
           />
 
@@ -78,10 +78,10 @@ export default function Sidebar({
 
           {item.badge && (
             <span
-              className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+              className={`font-mono-num rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
                 active
-                  ? "bg-white/20 text-white"
-                  : "bg-primary/10 text-primary"
+                  ? "bg-violet-600 text-white dark:bg-violet-500"
+                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
               }`}
             >
               {item.badge}
@@ -97,102 +97,92 @@ export default function Sidebar({
         <button
           aria-label="Close sidebar"
           onClick={() => setMobileMenu(false)}
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs lg:hidden"
         />
       )}
 
       <aside
-        className={`glass-sidebar fixed inset-y-0 left-0 z-50 flex w-[270px] flex-col border-r border-border/70 p-5 transition-transform duration-300 lg:translate-x-0 ${
+        className={`glass-sidebar fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col p-4 transition-transform duration-300 lg:translate-x-0 ${
           mobileMenu ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Brand */}
-        <div className="mb-9 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-600/25">
-              <BrainCircuit size={24} />
+        <div className="mb-6 flex items-center justify-between px-2 pt-1">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 text-white shadow-md shadow-violet-600/20">
+              <BrainCircuit size={20} />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight">TeamDesk AI</h1>
-              <p className="text-[11px] font-medium text-muted-foreground">
-                Workspace platform
-              </p>
+              <h1 className="font-heading text-base font-bold tracking-tight">
+                TeamDesk <span className="text-violet-600 dark:text-violet-400">AI</span>
+              </h1>
+              <p className="text-[11px] text-muted-foreground">Intelligence OS</p>
             </div>
           </div>
 
           <button
             onClick={() => setMobileMenu(false)}
-            className="rounded-lg p-2 text-muted-foreground hover:bg-accent lg:hidden"
-            aria-label="Close menu"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted lg:hidden"
           >
-            <X size={19} />
+            <X size={18} />
           </button>
         </div>
 
-        {/* Workspace selector */}
-        <button className="mb-7 flex items-center gap-3 rounded-2xl border border-border/70 bg-background/50 p-3 text-left shadow-sm transition hover:border-primary/30 hover:shadow-md">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500/15 to-indigo-500/15 text-violet-500">
-            <Command size={19} />
+        {/* Workspace Switcher */}
+        <button className="mb-6 flex items-center gap-2.5 rounded-xl border border-border bg-muted/40 p-2.5 text-left transition hover:border-violet-500/30 hover:bg-muted/70">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600/10 text-violet-600 dark:text-violet-400">
+            <Command size={16} />
           </div>
-
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">Acme Corporation</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Pro Workspace
+            <p className="truncate text-xs font-semibold">Acme Corporation</p>
+            <p className="text-[10px] text-muted-foreground">Pro Plan · 12 Members</p>
+          </div>
+          <ChevronsUpDown size={14} className="text-muted-foreground" />
+        </button>
+
+        {/* Main Nav */}
+        <div className="mb-2 px-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">
+            Platform
+          </p>
+        </div>
+        <nav className="space-y-1">{renderNavItems(mainNavigation)}</nav>
+
+        {/* Manage Nav */}
+        <div className="mb-2 mt-6 px-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">
+            Workspace
+          </p>
+        </div>
+        <nav className="space-y-1">{renderNavItems(workspaceNavigation)}</nav>
+
+        {/* Bottom Section */}
+        <div className="mt-auto space-y-2 pt-4">
+          {/* Local Engine Mini Widget */}
+          <div className="rounded-xl border border-violet-500/15 bg-gradient-to-br from-violet-500/5 to-indigo-500/5 p-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                <Cpu size={14} className="text-violet-600 dark:text-violet-400" />
+                <span>Ollama Engine</span>
+              </div>
+              <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                Active
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Llama 3.2 running locally
             </p>
           </div>
 
-          <ChevronDown size={16} className="text-muted-foreground" />
-        </button>
-
-        {/* Main navigation */}
-        <div className="mb-3 flex items-center justify-between px-3">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-            Workspace
-          </p>
-          <Sparkles size={13} className="text-primary/70" />
-        </div>
-
-        <nav className="space-y-1.5">
-          {renderNavItems(mainNavigation)}
-        </nav>
-
-        {/* Management navigation */}
-        <p className="mb-3 mt-8 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-          Manage
-        </p>
-
-        <nav className="space-y-1.5">
-          {renderNavItems(workspaceNavigation)}
-        </nav>
-
-        {/* Bottom section */}
-        <div className="mt-auto space-y-1 border-t border-border/70 pt-4">
-          <button className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground">
-            <Settings size={18} />
-            Settings
-          </button>
-
-          <button className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground">
-            <CircleHelp size={18} />
-            Help & Support
-          </button>
-
-          <div className="mt-3 flex items-center gap-3 rounded-2xl border border-border/60 bg-background/50 p-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-sm font-bold text-white">
-              KD
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">Kartik Deore</p>
-              <p className="text-[11px] text-muted-foreground">Admin</p>
-            </div>
-
-            <button
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent"
-              aria-label="More profile options"
-            >
-              <MoreHorizontal size={18} />
+          <div className="space-y-0.5 border-t border-border pt-2">
+            <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-muted-foreground transition hover:bg-muted hover:text-foreground">
+              <Settings size={16} />
+              Settings
+            </button>
+            <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-muted-foreground transition hover:bg-muted hover:text-foreground">
+              <CircleHelp size={16} />
+              Help & Docs
             </button>
           </div>
         </div>
