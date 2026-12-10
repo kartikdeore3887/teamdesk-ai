@@ -1,21 +1,21 @@
-import { tool } from "langchain";
-import * as z from "zod";
 
-// Tools
+import { tool } from "@langchain/core/tools";
+import { z } from "zod";
 
 export const calculatorTool = tool(
-  async ({ a, b }) => {
-    return String(a + b);
+  async ({ numbers }) => {
+    const total = numbers.reduce((sum, salary) => sum + salary, 0);
+
+    return String(total);
   },
   {
-    name: "add_numbers",
-    description: "Add two numbers together",
+    name: "calculate_total_salary",
+    description:
+      "Calculate the total by adding all salary values provided in the numbers array.",
     schema: z.object({
-      a: z.number().describe("First number"),
-      b: z.number().describe("Second number"),
+      numbers: z
+        .array(z.number())
+        .describe("Array of employee salary amounts"),
     }),
   },
 );
-
-const result = await calculatorTool.invoke({ a: 10, b: 20 });
-console.log("Calculator result:", result);

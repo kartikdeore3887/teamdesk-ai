@@ -1,427 +1,757 @@
+
+import { useAuth } from "../contexts/AuthContext";
 import {
+  Activity,
   ArrowDownRight,
+  ArrowRight,
   ArrowUpRight,
   Bot,
+  Check,
   CheckCircle2,
+  Clock3,
   FileText,
+  FolderOpen,
   Plus,
+  ShieldCheck,
   Sparkles,
   Users,
   Workflow,
   Zap,
-  MoreHorizontal,
-  ArrowRight,
-  Clock3,
-  TrendingUp,
+  type LucideIcon,
 } from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
-const activities = [
+const usageData = [
+  { day: "Mon", requests: 1840 },
+  { day: "Tue", requests: 2650 },
+  { day: "Wed", requests: 2120 },
+  { day: "Thu", requests: 3410 },
+  { day: "Fri", requests: 2390 },
+  { day: "Sat", requests: 3890 },
+  { day: "Sun", requests: 2129 },
+];
+
+type Metric = {
+  label: string;
+  value: string;
+  change: string;
+  note: string;
+  icon: LucideIcon;
+  tone: string;
+  positive: boolean;
+};
+
+const metrics: Metric[] = [
+  {
+    label: "Total documents",
+    value: "1,284",
+    change: "+12.8%",
+    note: "vs. previous month",
+    icon: FileText,
+    tone: "blue",
+    positive: true,
+  },
+  {
+    label: "AI agents",
+    value: "12",
+    change: "+2",
+    note: "new agents this month",
+    icon: Bot,
+    tone: "violet",
+    positive: true,
+  },
+  {
+    label: "Active workflows",
+    value: "38",
+    change: "+8.2%",
+    note: "vs. previous month",
+    icon: Workflow,
+    tone: "emerald",
+    positive: true,
+  },
+  {
+    label: "AI requests",
+    value: "24.5k",
+    change: "−2.4%",
+    note: "vs. previous month",
+    icon: Zap,
+    tone: "amber",
+    positive: false,
+  },
+];
+
+const activity = [
   {
     icon: FileText,
-    title: "New document uploaded",
-    description: "Employee Handbook.pdf",
-    time: "5m ago",
-    color: "text-blue-600 bg-blue-500/10 dark:text-blue-400",
+    title: "New document added",
+    detail: "Employee Handbook.pdf · Knowledge Base",
+    time: "5 min ago",
+    tone: "blue",
   },
   {
     icon: Bot,
-    title: "AI Agent completed a task",
-    description: "HR Support Agent",
-    time: "22m ago",
-    color: "text-violet-600 bg-violet-500/10 dark:text-violet-400",
+    title: "HR Support Agent completed a task",
+    detail: "Answered 8 employee questions",
+    time: "22 min ago",
+    tone: "violet",
   },
   {
-    icon: CheckCircle2,
-    title: "Workflow approved",
-    description: "Leave Request Workflow",
-    time: "1h ago",
-    color: "text-emerald-600 bg-emerald-500/10 dark:text-emerald-400",
+    icon: ShieldCheck,
+    title: "Leave request approved",
+    detail: "Leave approval workflow · HR",
+    time: "1 hour ago",
+    tone: "emerald",
   },
   {
     icon: Users,
     title: "New team member joined",
-    description: "Sarah Johnson",
-    time: "3h ago",
-    color: "text-amber-600 bg-amber-500/10 dark:text-amber-400",
-  },
-];
-
-const usageData = [
-  { day: "Mon", value: 42, requests: "1,840" },
-  { day: "Tue", value: 65, requests: "2,650" },
-  { day: "Wed", value: 52, requests: "2,120" },
-  { day: "Thu", value: 82, requests: "3,410" },
-  { day: "Fri", value: 58, requests: "2,390" },
-  { day: "Sat", value: 92, requests: "3,890" },
-  { day: "Sun", value: 70, requests: "2,129" },
-];
-
-const stats = [
-  {
-    title: "Total Documents",
-    value: "1,284",
-    change: "+12.8%",
-    detail: "vs. last month",
-    icon: FileText,
-    color: "text-blue-600 bg-blue-500/10 dark:text-blue-400",
-    up: true,
-  },
-  {
-    title: "AI Agents",
-    value: "12",
-    change: "+2",
-    detail: "new this month",
-    icon: Bot,
-    color: "text-violet-600 bg-violet-500/10 dark:text-violet-400",
-    up: true,
-  },
-  {
-    title: "Active Workflows",
-    value: "38",
-    change: "+8.2%",
-    detail: "vs. last month",
-    icon: Workflow,
-    color: "text-emerald-600 bg-emerald-500/10 dark:text-emerald-400",
-    up: true,
-  },
-  {
-    title: "AI Requests",
-    value: "24.5k",
-    change: "-2.4%",
-    detail: "vs. last month",
-    icon: Zap,
-    color: "text-amber-600 bg-amber-500/10 dark:text-amber-400",
-    up: false,
+    detail: "Sarah Johnson · Product team",
+    time: "3 hours ago",
+    tone: "amber",
   },
 ];
 
 const services = [
-  { name: "AI API", value: 99.9 },
-  { name: "Vector Database", value: 99.8 },
-  { name: "Document Storage", value: 100 },
-  { name: "Background Workers", value: 99.9 },
+  { name: "AI orchestration", value: "99.9%", width: "99.9%" },
+  { name: "Vector database", value: "99.8%", width: "99.8%" },
+  { name: "Document storage", value: "100%", width: "100%" },
 ];
 
-const quickActions = [
+const quickLinks = [
   {
     icon: Bot,
-    title: "Create AI Agent",
-    desc: "Build an intelligent assistant",
-    color: "text-violet-600 bg-violet-500/10 dark:text-violet-400",
+    title: "Build an AI agent",
+    description: "Create a focused assistant",
+    tone: "violet",
+    action: "agents",
   },
   {
-    icon: FileText,
-    title: "Upload Document",
-    desc: "Expand your knowledge base",
-    color: "text-blue-600 bg-blue-500/10 dark:text-blue-400",
+    icon: FolderOpen,
+    title: "Add knowledge",
+    description: "Upload files and resources",
+    tone: "blue",
+    action: "knowledge",
   },
   {
     icon: Workflow,
-    title: "New Workflow",
-    desc: "Automate repetitive tasks",
-    color: "text-emerald-600 bg-emerald-500/10 dark:text-emerald-400",
-  },
-  {
-    icon: Users,
-    title: "Invite Members",
-    desc: "Grow your workspace",
-    color: "text-amber-600 bg-amber-500/10 dark:text-amber-400",
+    title: "Automate a process",
+    description: "Connect tasks into a flow",
+    tone: "emerald",
+    action: "workflows",
   },
 ];
 
-function Dashboard() {
+const toneClasses: Record<string, string> = {
+  blue: "bg-blue-500/10 text-blue-600 dark:text-blue-300 ring-blue-500/15",
+  violet:
+    "bg-violet-500/10 text-violet-600 dark:text-violet-300 ring-violet-500/15",
+  emerald:
+    "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 ring-emerald-500/15",
+  amber:
+    "bg-amber-500/10 text-amber-600 dark:text-amber-300 ring-amber-500/15",
+};
+
+type DashboardProps = {
+  onOpenAssistant?: () => void;
+  onNavigate?: (page: string) => void;
+};
+
+function Dashboard({
+  onOpenAssistant,
+  onNavigate,
+}: DashboardProps) {
+  const { user } = useAuth();
+
+  const firstName =
+    user?.name?.trim().split(/\s+/)[0] || "there";
+
+  const now = new Date();
+  const hour = now.getHours();
+
+  const greeting =
+    hour < 12
+      ? "Good morning"
+      : hour < 18
+        ? "Good afternoon"
+        : "Good evening";
+
+  const today = new Intl.DateTimeFormat("en", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(now);
+
+  const handleQuickAction = (action: string) => {
+    onNavigate?.(action);
+  };
+
   return (
-    <div className="ambient-bg relative min-h-[calc(100vh-4rem)] overflow-hidden">
-      <div className="mx-auto max-w-[1600px] space-y-6 p-4 sm:p-6 lg:p-8">
-        {/* Welcome Header */}
-        <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="ambient-bg min-h-[calc(100vh-76px)] overflow-hidden">
+      <div className="mx-auto max-w-[1680px] space-y-6 p-4 sm:p-6 xl:p-8">
+
+        {/* HEADER */}
+        <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
           <div>
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-violet-700 dark:text-violet-300">
-              <Sparkles size={12} />
-              WORKSPACE OVERVIEW
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/[0.07] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-violet-700 dark:text-violet-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-violet-500 shadow-[0_0_10px_rgba(139,92,246,.8)]" />
+              Workspace overview
             </div>
 
-            <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
-              Good morning, Kartik 👋
+            <h1 className="font-heading text-3xl font-semibold tracking-[-0.045em] sm:text-[38px]">
+              {greeting}, {firstName}
+              <span className="text-violet-500">.</span>
             </h1>
 
-            <p className="mt-1 text-sm text-muted-foreground">
-              Here’s a summary of your AI agents, workflows, and workspace activity.
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              Your people, knowledge and AI workflows — all moving together.
             </p>
           </div>
 
-          <button className="group inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-violet-600/20 transition hover:brightness-110 active:scale-[0.99]">
-            <Plus size={17} />
-            Create new
-            <ArrowRight
-              size={15}
-              className="transition-transform group-hover:translate-x-0.5"
-            />
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="rounded-xl border border-border/80 bg-card/70 px-3.5 py-2.5 text-xs text-muted-foreground shadow-sm backdrop-blur-xl">
+              <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {today}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigate?.("create")}
+              className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_-12px_rgba(99,102,241,.75)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-12px_rgba(99,102,241,.8)]"
+            >
+              <Plus size={17} />
+              Create new
+              <ArrowRight
+                size={15}
+                className="transition-transform group-hover:translate-x-1"
+              />
+            </button>
+          </div>
         </section>
 
-        {/* Stats Grid */}
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {stats.map((stat) => {
-            const Icon = stat.icon;
+        {/* HERO */}
+        <section className="dashboard-hero relative overflow-hidden rounded-[28px] border border-white/10 bg-[#11152b] p-6 text-white shadow-[0_24px_70px_-32px_rgba(49,46,129,.65)] sm:p-8">
+          <div className="pointer-events-none absolute -right-20 -top-32 h-80 w-80 rounded-full bg-violet-500/30 blur-[90px]" />
+          <div className="pointer-events-none absolute right-[24%] top-20 h-48 w-48 rounded-full bg-blue-500/20 blur-[80px]" />
 
-            return (
-              <div key={stat.title} className="glass-card rounded-2xl p-5">
-                <div className="mb-4 flex items-center justify-between">
-                  <p className="text-[13px] font-medium text-muted-foreground">
-                    {stat.title}
-                  </p>
-                  <div className={`rounded-lg p-2 ${stat.color}`}>
-                    <Icon size={17} />
+          <div className="relative grid gap-8 lg:grid-cols-[1.35fr_.65fr] lg:items-center">
+            <div>
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-200">
+                <Sparkles size={13} />
+                TeamDesk Intelligence
+              </div>
+
+              <h2 className="max-w-xl font-heading text-2xl font-semibold leading-tight tracking-[-0.04em] sm:text-[32px]">
+                Make work flow.
+                <br />
+                <span className="bg-gradient-to-r from-violet-300 via-blue-200 to-cyan-200 bg-clip-text text-transparent">
+                  Let AI handle the busywork.
+                </span>
+              </h2>
+
+              <p className="mt-3 max-w-lg text-sm leading-6 text-slate-300">
+                Bring your team knowledge and everyday processes into one intelligent workspace.
+              </p>
+
+              <div className="mt-6 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={onOpenAssistant}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-900 transition hover:bg-violet-50"
+                >
+                  <Bot size={15} />
+                  Explore AI assistant
+                  <ArrowRight size={14} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.("help")}
+                  className="rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/10"
+                >
+                  View workspace guide
+                </button>
+              </div>
+            </div>
+
+            {/* AI PREVIEW */}
+            <div className="relative mx-auto w-full max-w-[330px]">
+              <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-4 shadow-2xl backdrop-blur-xl">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-blue-500">
+                      <Sparkles size={16} />
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-semibold">TeamDesk AI</p>
+                      <p className="text-[10px] text-slate-400">
+                        Workspace copilot
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="font-heading font-mono-num text-3xl font-bold tracking-tight">
-                    {stat.value}
-                  </h2>
-                  <span
-                    className={`font-mono-num inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 text-xs font-semibold ${
-                      stat.up
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                    }`}
-                  >
-                    {stat.up ? (
-                      <ArrowUpRight size={13} />
-                    ) : (
-                      <ArrowDownRight size={13} />
-                    )}
-                    {stat.change}
+                  <span className="rounded-full bg-emerald-400/10 px-2 py-1 text-[9px] font-semibold text-emerald-300">
+                    Ready
                   </span>
                 </div>
 
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  {stat.detail}
-                </p>
+                <div className="space-y-3 py-4">
+                  <div className="max-w-[90%] rounded-xl rounded-tl-sm bg-white/[0.08] p-3 text-[11px] leading-5 text-slate-200">
+                    What would you like to move forward today?
+                  </div>
+
+                  <div className="ml-auto max-w-[82%] rounded-xl rounded-tr-sm bg-gradient-to-r from-violet-600 to-indigo-600 p-3 text-[11px] leading-5 text-white">
+                    Summarize pending HR approvals.
+                  </div>
+
+                  <div className="flex items-center gap-2 text-[10px] text-slate-400">
+                    <span className="flex gap-1">
+                      <i className="h-1 w-1 animate-pulse rounded-full bg-violet-300" />
+                      <i className="h-1 w-1 animate-pulse rounded-full bg-violet-300 [animation-delay:150ms]" />
+                      <i className="h-1 w-1 animate-pulse rounded-full bg-violet-300 [animation-delay:300ms]" />
+                    </span>
+                    AI is preparing a summary
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/15 px-3 py-2 text-[10px] text-slate-400">
+                  <span>Ask TeamDesk anything...</span>
+                  <Sparkles size={13} className="text-violet-300" />
+                </div>
               </div>
+
+              <div className="absolute -bottom-4 -left-5 hidden items-center gap-2 rounded-xl border border-white/15 bg-[#202541]/90 px-3 py-2 shadow-xl backdrop-blur-xl sm:flex">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300">
+                  <Check size={13} />
+                </span>
+                <span className="text-[10px] font-medium text-slate-200">
+                  Workflow completed
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* METRICS */}
+        <section className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+          {metrics.map((metric, index) => {
+            const Icon = metric.icon;
+
+            return (
+              <article
+                key={metric.label}
+                className="glass-card dashboard-metric-card group relative overflow-hidden rounded-2xl p-5 sm:p-5"
+              >
+                <div
+                  className={`absolute -right-8 -top-8 h-28 w-28 rounded-full opacity-[0.07] blur-2xl transition-opacity group-hover:opacity-20 ${
+                    metric.tone === "blue"
+                      ? "bg-blue-500"
+                      : metric.tone === "violet"
+                        ? "bg-violet-500"
+                        : metric.tone === "emerald"
+                          ? "bg-emerald-500"
+                          : "bg-amber-500"
+                  }`}
+                />
+
+                <div className="relative flex items-start justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {metric.label}
+                    </p>
+
+                    <p className="mt-3 font-heading text-[32px] font-semibold tracking-[-0.05em]">
+                      {metric.value}
+                    </p>
+                  </div>
+
+                  <div
+                    className={`rounded-xl p-2.5 ring-1 ${toneClasses[metric.tone]}`}
+                  >
+                    <Icon size={18} />
+                  </div>
+                </div>
+
+                <div className="relative mt-3 flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-[10px] font-bold ${
+                      metric.positive
+                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+                        : "bg-rose-500/10 text-rose-600 dark:text-rose-300"
+                    }`}
+                  >
+                    {metric.positive ? (
+                      <ArrowUpRight size={12} />
+                    ) : (
+                      <ArrowDownRight size={12} />
+                    )}
+                    {metric.change}
+                  </span>
+
+                  <span className="text-[10px] text-muted-foreground">
+                    {metric.note}
+                  </span>
+                </div>
+
+                <div className="mt-4 h-1 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={`h-full rounded-full ${
+                      index === 0
+                        ? "w-[78%] bg-blue-500"
+                        : index === 1
+                          ? "w-[58%] bg-violet-500"
+                          : index === 2
+                            ? "w-[86%] bg-emerald-500"
+                            : "w-[68%] bg-amber-500"
+                    }`}
+                  />
+                </div>
+              </article>
             );
           })}
         </section>
 
-        {/* Chart + System Status */}
-        <section className="grid gap-5 xl:grid-cols-3">
-          {/* Usage Chart */}
-          <div className="glass-panel rounded-2xl p-5 sm:p-6 xl:col-span-2">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        {/* AI ACTIVITY + PLATFORM HEALTH */}
+        <section className="grid gap-5 2xl:grid-cols-[1.55fr_.85fr]">
+          <article className="glass-panel min-w-0 rounded-2xl p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <div className="rounded-lg bg-violet-500/10 p-1.5 text-violet-600 dark:text-violet-400">
-                    <TrendingUp size={16} />
+                  <div className="rounded-lg bg-violet-500/10 p-2 text-violet-600 dark:text-violet-300">
+                    <Activity size={16} />
                   </div>
                   <h3 className="font-heading text-base font-semibold">
-                    AI Usage Overview
+                    AI activity
                   </h3>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Daily request volume across all active agents
+
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  Request volume across your workspace
                 </p>
               </div>
 
-              <select className="glass-input rounded-lg px-3 py-1.5 text-xs font-medium outline-none">
-                <option>Last 7 days</option>
-                <option>Last 30 days</option>
-                <option>Last 90 days</option>
+              <select
+                aria-label="Chart time range"
+                className="glass-input rounded-lg px-3 py-2 text-xs font-medium"
+                defaultValue="7"
+              >
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+                <option value="90">Last 90 days</option>
               </select>
             </div>
 
-            <div className="mb-6 flex items-baseline gap-3">
-              <span className="font-heading font-mono-num text-3xl font-bold sm:text-4xl">
-                18,429
-              </span>
-              <span className="font-mono-num inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="font-heading text-3xl font-semibold tracking-[-0.04em]">
+                  18,429
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Total requests this week
+                </p>
+              </div>
+
+              <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
                 <ArrowUpRight size={13} />
                 14.6%
-              </span>
-              <span className="text-xs text-muted-foreground">
-                total requests this week
+                <span className="font-normal text-muted-foreground">
+                  vs last week
+                </span>
               </span>
             </div>
 
-            <div className="flex h-52 items-end justify-between gap-3 border-b border-border pb-3 sm:gap-5">
-              {usageData.map((item, index) => (
-                <div
-                  key={item.day}
-                  className="group flex h-full flex-1 flex-col items-center justify-end gap-2.5"
+            <div className="mt-4 h-[230px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={usageData}
+                  margin={{ top: 12, right: 8, left: -22, bottom: 0 }}
                 >
-                  <div className="relative flex h-full w-full items-end justify-center">
-                    <div className="font-mono-num pointer-events-none absolute -top-8 z-10 hidden rounded-md bg-foreground px-2 py-1 text-[11px] font-medium text-background shadow-md group-hover:block">
-                      {item.requests}
-                    </div>
+                  <defs>
+                    <linearGradient
+                      id="usageFill"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor="#8b5cf6"
+                        stopOpacity={0.28}
+                      />
+                      <stop
+                        offset="95%"
+                        stopColor="#8b5cf6"
+                        stopOpacity={0.01}
+                      />
+                    </linearGradient>
+                  </defs>
+
+                  <CartesianGrid
+                    stroke="currentColor"
+                    strokeOpacity={0.08}
+                    vertical={false}
+                    strokeDasharray="4 6"
+                  />
+
+                  <XAxis
+                    dataKey="day"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "#94a3b8", fontSize: 11 }}
+                    dy={10}
+                  />
+
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "#94a3b8", fontSize: 10 }}
+                    tickFormatter={(value: number) =>
+                      `${value / 1000}k`
+                    }
+                  />
+
+                  <Tooltip
+                    contentStyle={{
+                      background: "var(--card)",
+                      border: "1px solid var(--border)",
+                      borderRadius: 12,
+                      color: "var(--foreground)",
+                      fontSize: 12,
+                    }}
+                    formatter={(value) => [
+                      Number(value).toLocaleString(),
+                      "Requests",
+                    ]}
+                  />
+
+                  <Area
+                    type="monotone"
+                    dataKey="requests"
+                    stroke="#8b5cf6"
+                    strokeWidth={2.5}
+                    fill="url(#usageFill)"
+                    activeDot={{
+                      r: 5,
+                      fill: "#8b5cf6",
+                      stroke: "var(--card)",
+                      strokeWidth: 3,
+                    }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+
+            <p className="mt-2 text-[10px] text-muted-foreground">
+              Illustrative dashboard data · connect analytics API for live metrics.
+            </p>
+          </article>
+
+          {/* PLATFORM HEALTH */}
+          <article className="glass-panel rounded-2xl p-5 sm:p-6">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-heading text-base font-semibold">
+                  Platform health
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Core services overview
+                </p>
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                All healthy
+              </span>
+            </div>
+
+            <div className="my-6 flex items-center gap-4 rounded-xl border border-border/70 bg-muted/30 p-4">
+              <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
+                <ShieldCheck size={27} />
+                <span className="absolute inset-0 rounded-full border border-emerald-500/20" />
+              </div>
+
+              <div>
+                <p className="font-heading text-2xl font-semibold tracking-tight">
+                  99.9%
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Overall service uptime
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-5">
+              {services.map((service) => (
+                <div key={service.name}>
+                  <div className="mb-2 flex items-center justify-between text-xs">
+                    <span className="font-medium text-muted-foreground">
+                      {service.name}
+                    </span>
+                    <span className="font-mono-num font-semibold">
+                      {service.value}
+                    </span>
+                  </div>
+
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                     <div
-                      className={`w-full max-w-12 rounded-t-lg transition-all duration-300 group-hover:brightness-110 ${
-                        index === 5
-                          ? "bg-gradient-to-t from-violet-600 to-indigo-400 shadow-md shadow-violet-500/20"
-                          : "bg-violet-500/20 group-hover:bg-violet-500/40 dark:bg-violet-500/25"
-                      }`}
-                      style={{ height: `${item.value}%` }}
+                      className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400"
+                      style={{ width: service.width }}
                     />
                   </div>
-                  <span className="font-mono-num text-[11px] font-medium text-muted-foreground">
-                    {item.day}
-                  </span>
                 </div>
               ))}
             </div>
-          </div>
 
-          {/* System Health */}
-          <div className="glass-panel flex flex-col justify-between rounded-2xl p-5 sm:p-6">
-            <div>
-              <div className="mb-5 flex items-start justify-between">
-                <div>
-                  <h3 className="font-heading text-base font-semibold">
-                    System Status
-                  </h3>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Real-time service metrics
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                  Operational
-                </span>
-              </div>
-
-              <div className="space-y-4">
-                {services.map((service) => (
-                  <div key={service.name}>
-                    <div className="mb-1.5 flex justify-between text-xs">
-                      <span className="font-medium text-muted-foreground">
-                        {service.name}
-                      </span>
-                      <span className="font-mono-num font-semibold">
-                        {service.value}%
-                      </span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                        style={{ width: `${service.value}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div className="mt-6 flex items-center gap-2 border-t border-border/70 pt-4 text-[10px] text-muted-foreground">
+              <CheckCircle2 size={14} className="text-emerald-500" />
+              Demo status display · verify against live monitoring
             </div>
-
-            <div className="mt-6 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 size={15} />
-                All systems operational
-              </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                0 incidents reported in the last 24 hours.
-              </p>
-            </div>
-          </div>
+          </article>
         </section>
 
-        {/* Activity + Quick Actions */}
-        <section className="grid gap-5 xl:grid-cols-3">
-          {/* Recent Activity */}
-          <div className="glass-panel rounded-2xl p-5 sm:p-6 xl:col-span-2">
+        {/* WORKSPACE ACTIVITY + QUICK LAUNCH */}
+        <section className="grid gap-5 2xl:grid-cols-[1.25fr_.75fr]">
+          <article className="glass-panel rounded-2xl p-5 sm:p-6">
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <h3 className="font-heading text-base font-semibold">
-                  Recent Activity
+                  Workspace activity
                 </h3>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Latest events across your workspace
+                <p className="mt-1 text-xs text-muted-foreground">
+                  A pulse on what’s happening across your team
                 </p>
               </div>
-              <button className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground">
-                <MoreHorizontal size={18} />
+
+              <button
+                type="button"
+                onClick={() => onNavigate?.("activity")}
+                className="text-xs font-semibold text-violet-600 transition hover:text-violet-500 dark:text-violet-300"
+              >
+                View activity
+                <ArrowRight size={13} className="ml-1 inline" />
               </button>
             </div>
 
-            <div className="divide-y divide-border/60">
-              {activities.map((activity) => {
-                const Icon = activity.icon;
+            <div className="space-y-1">
+              {activity.map((item) => {
+                const Icon = item.icon;
 
                 return (
                   <div
-                    key={activity.title}
-                    className="flex items-center gap-3.5 py-3.5 first:pt-0 last:pb-0"
+                    key={item.title}
+                    className="group flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-muted/50"
                   >
                     <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${activity.color}`}
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${toneClasses[item.tone]}`}
                     >
                       <Icon size={17} />
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        {activity.title}
+                      <p className="truncate text-xs font-semibold">
+                        {item.title}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {activity.description}
+                      <p className="mt-1 truncate text-[10px] text-muted-foreground">
+                        {item.detail}
                       </p>
                     </div>
 
-                    <div className="font-mono-num flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
-                      <Clock3 size={12} />
-                      {activity.time}
+                    <div className="flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground">
+                      <Clock3 size={11} />
+                      {item.time}
                     </div>
+
+                    <span className="hidden text-muted-foreground opacity-0 transition group-hover:opacity-100 sm:block">
+                      <ArrowRight size={14} />
+                    </span>
                   </div>
                 );
               })}
             </div>
+          </article>
 
-            <button className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 py-2.5 text-xs font-semibold text-muted-foreground transition hover:border-violet-500/30 hover:bg-violet-500/5 hover:text-violet-600 dark:hover:text-violet-400">
-              View full audit log
-              <ArrowRight size={13} />
-            </button>
-          </div>
+          {/* QUICK LAUNCH */}
+          <article className="glass-panel rounded-2xl p-5 sm:p-6">
+            <div className="mb-5">
+              <div className="flex items-center gap-2">
+                <div className="rounded-lg bg-blue-500/10 p-2 text-blue-600 dark:text-blue-300">
+                  <Zap size={16} />
+                </div>
+                <h3 className="font-heading text-base font-semibold">
+                  Quick launch
+                </h3>
+              </div>
 
-          {/* Quick Actions */}
-          <div className="glass-panel rounded-2xl p-5 sm:p-6">
-            <div className="mb-4">
-              <h3 className="font-heading text-base font-semibold">
-                Quick Actions
-              </h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Common workspace shortcuts
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Pick up where you want to make progress
               </p>
             </div>
 
             <div className="space-y-2.5">
-              {quickActions.map((action) => {
-                const Icon = action.icon;
+              {quickLinks.map((link) => {
+                const Icon = link.icon;
 
                 return (
                   <button
-                    key={action.title}
-                    className="group flex w-full items-center gap-3 rounded-xl border border-border/80 bg-card p-3 text-left transition hover:border-violet-500/40 hover:bg-violet-500/[0.03]"
+                    key={link.title}
+                    type="button"
+                    onClick={() => handleQuickAction(link.action)}
+                    className="group flex w-full items-center gap-3 rounded-xl border border-border/70 bg-card/60 p-3 text-left transition duration-200 hover:-translate-y-0.5 hover:border-violet-500/30 hover:bg-violet-500/[0.035] hover:shadow-lg hover:shadow-violet-500/5"
                   >
-                    <div className={`rounded-lg p-2 ${action.color}`}>
+                    <div
+                      className={`rounded-xl p-2.5 ring-1 ${toneClasses[link.tone]}`}
+                    >
                       <Icon size={16} />
                     </div>
+
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold">{action.title}</p>
-                      <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                        {action.desc}
+                      <p className="text-xs font-semibold">
+                        {link.title}
+                      </p>
+                      <p className="mt-1 text-[10px] text-muted-foreground">
+                        {link.description}
                       </p>
                     </div>
-                    <Plus
+
+                    <ArrowRight
                       size={15}
-                      className="text-muted-foreground transition-transform group-hover:rotate-90 group-hover:text-violet-600 dark:group-hover:text-violet-400"
+                      className="text-muted-foreground transition group-hover:translate-x-1 group-hover:text-violet-500"
                     />
                   </button>
                 );
               })}
             </div>
-          </div>
+
+            <div className="mt-4 rounded-xl border border-violet-500/15 bg-gradient-to-r from-violet-500/[0.07] to-blue-500/[0.07] p-3.5">
+              <div className="flex items-center gap-2 text-xs font-semibold">
+                <Sparkles size={14} className="text-violet-500" />
+                Make your workspace smarter
+              </div>
+
+              <p className="mt-1 text-[10px] leading-5 text-muted-foreground">
+                Connect your knowledge base to help AI agents give more relevant answers.
+              </p>
+            </div>
+          </article>
         </section>
 
-        <footer className="flex flex-col justify-between gap-2 border-t border-border pt-4 text-xs text-muted-foreground sm:flex-row">
-          <p>© 2026 TeamDesk AI. All rights reserved.</p>
-          <p>Powered by Local AI Intelligence</p>
+        {/* FOOTER */}
+        <footer className="flex flex-col justify-between gap-2 border-t border-border/70 py-4 text-[10px] text-muted-foreground sm:flex-row">
+          <span>© 2026 TeamDesk AI. All rights reserved.</span>
+
+          <span className="inline-flex items-center gap-1">
+            <Sparkles size={11} />
+            Built for intelligent work
+          </span>
         </footer>
       </div>
     </div>

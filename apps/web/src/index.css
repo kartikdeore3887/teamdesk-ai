@@ -1,3 +1,4 @@
+@import "@fontsource-variable/geist";
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -14,8 +15,8 @@
   --color-accent: var(--accent);
   --color-sidebar: var(--sidebar);
   --color-sidebar-border: var(--sidebar-border);
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Geist Variable", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 }
 
@@ -166,4 +167,125 @@ h1, h2, h3, h4, .font-heading {
 ::-webkit-scrollbar-thumb {
   background: rgba(148, 163, 184, 0.3);
   border-radius: 99px;
+}
+
+/* =========================================================
+   TEAMDESK AI — SUBTLE GEMINI-INSPIRED LIGHTNING DETAILS
+   ========================================================= */
+.lightning-edge {
+  isolation: isolate;
+}
+
+.lightning-edge-horizontal::before,
+.lightning-edge-horizontal::after,
+.lightning-edge-vertical::before,
+.lightning-edge-vertical::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Fine gradient rail keeps the edge visible even between light passes. */
+.lightning-edge-horizontal::before {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(99,102,241,.28), rgba(34,211,238,.35), rgba(139,92,246,.28), transparent);
+}
+
+/* Moving electric pulse along the header bottom edge. */
+.lightning-edge-horizontal::after {
+  bottom: -1px;
+  left: -34%;
+  width: 34%;
+  height: 2px;
+  opacity: .9;
+  background: linear-gradient(90deg, transparent, #818cf8 28%, #67e8f9 58%, #c4b5fd 78%, transparent);
+  filter: drop-shadow(0 0 4px rgba(103,232,249,.85)) drop-shadow(0 0 10px rgba(129,140,248,.65));
+  animation: header-lightning-run 7s ease-in-out infinite;
+}
+
+.lightning-edge-vertical::before {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(99,102,241,.30), rgba(34,211,238,.38), rgba(139,92,246,.28), transparent);
+}
+
+.lightning-edge-vertical::after {
+  top: -24%;
+  right: -1px;
+  width: 2px;
+  height: 24%;
+  opacity: .92;
+  background: linear-gradient(180deg, transparent, #818cf8 25%, #67e8f9 58%, #c4b5fd 82%, transparent);
+  filter: drop-shadow(0 0 4px rgba(103,232,249,.9)) drop-shadow(0 0 9px rgba(129,140,248,.7));
+  animation: sidebar-lightning-run 9s ease-in-out infinite;
+}
+
+@keyframes header-lightning-run {
+  0%, 12% { transform: translateX(0); opacity: 0; }
+  20% { opacity: .95; }
+  72% { opacity: .85; }
+  90%, 100% { transform: translateX(400%); opacity: 0; }
+}
+
+@keyframes sidebar-lightning-run {
+  0%, 10% { transform: translateY(0); opacity: 0; }
+  18% { opacity: .95; }
+  74% { opacity: .85; }
+  92%, 100% { transform: translateY(520%); opacity: 0; }
+}
+
+.dashboard-hero {
+  border-color: rgba(165, 180, 252, .22);
+  box-shadow: 0 24px 70px -32px rgba(49,46,129,.65), inset 0 1px 0 rgba(255,255,255,.10);
+}
+.dashboard-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(112deg, transparent 15%, rgba(129,140,248,.07) 42%, rgba(103,232,249,.09) 50%, transparent 68%);
+  background-size: 220% 100%;
+  animation: hero-energy-sweep 12s ease-in-out infinite;
+}
+
+@keyframes hero-energy-sweep {
+  0%, 35% { background-position: 120% 0; opacity: 0; }
+  48% { opacity: 1; }
+  72%, 100% { background-position: -120% 0; opacity: 0; }
+}
+
+.dashboard-metric-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(115deg, transparent 25%, rgba(129,140,248,.10) 48%, transparent 70%);
+  background-size: 220% 100%;
+  transition: opacity .3s ease;
+}
+.dashboard-metric-card:hover::after {
+  opacity: 1;
+  animation: metric-sheen 1.1s ease forwards;
+}
+@keyframes metric-sheen {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightning-edge-horizontal::after,
+  .lightning-edge-vertical::after,
+  .dashboard-hero::after,
+  .dashboard-metric-card:hover::after {
+    animation: none !important;
+  }
 }

@@ -6,8 +6,12 @@ import {
   Search,
   Sun,
   Sparkles,
-  ChevronDown,
+  LogOut,
 } from "lucide-react";
+
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { useAuth } from "../contexts/AuthContext";
 
 type HeaderProps = {
   darkMode: boolean;
@@ -20,13 +24,29 @@ export default function Header({
   toggleTheme,
   setMobileMenu,
 }: HeaderProps) {
+  const navigate = useNavigate();
+  const { logout, user, membership } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    toast.success("Logged out successfully!");
+    navigate("/login", { replace: true });
+  };
+
+  const userName = user?.name || "User";
+  const userInitials = userName
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
-    <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-white/60 bg-white/70 px-4 shadow-[0_8px_30px_-18px_rgba(79,70,229,0.3)] backdrop-blur-2xl transition-all duration-300 dark:border-white/[0.07] dark:bg-[#0b1020]/75 sm:px-6 lg:px-8">
+    <header className="lightning-edge lightning-edge-horizontal relative sticky top-3 z-30 mx-3 flex h-[76px] items-center justify-between overflow-hidden rounded-2xl border border-white/60 bg-white/75 px-4 shadow-[0_10px_35px_-18px_rgba(79,70,229,0.28)] backdrop-blur-2xl transition-all duration-300 dark:border-white/[0.08] dark:bg-[#0b1020]/85 sm:mx-4 sm:px-6 lg:mx-6 lg:px-8">
 
       {/* Left Section */}
       <div className="flex items-center gap-3">
-
-        {/* Mobile Menu */}
         <button
           onClick={() => setMobileMenu(true)}
           aria-label="Open menu"
@@ -87,11 +107,7 @@ export default function Header({
           aria-label="Notifications"
           className="group relative flex h-10 w-10 items-center justify-center rounded-xl border border-transparent text-slate-500 transition-all duration-200 hover:border-violet-200 hover:bg-white/80 hover:text-violet-600 hover:shadow-sm dark:text-slate-400 dark:hover:border-white/10 dark:hover:bg-white/[0.07] dark:hover:text-violet-400"
         >
-          <Bell
-            size={18}
-            className="transition-transform duration-300 group-hover:-rotate-12"
-          />
-
+          <Bell size={18} />
           <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#0b1020]" />
         </button>
 
@@ -102,41 +118,44 @@ export default function Header({
           title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
           className="group flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/70 bg-white/60 text-slate-600 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-amber-300 dark:hover:border-violet-400/30 dark:hover:bg-violet-500/10"
         >
-          {darkMode ? (
-            <Sun size={18} className="transition-transform duration-500 group-hover:rotate-45" />
-          ) : (
-            <Moon size={18} className="transition-transform duration-500 group-hover:-rotate-12" />
-          )}
+          {darkMode ? <Sun size={18} /> : <Moon size={18} />}
         </button>
 
-        {/* Divider */}
         <div className="mx-1 hidden h-8 w-px bg-slate-200 dark:bg-white/10 sm:block" />
 
         {/* User Profile */}
-        <button className="group flex items-center gap-2.5 rounded-xl border border-transparent py-1.5 pl-1.5 pr-2.5 transition-all duration-200 hover:border-white/80 hover:bg-white/70 hover:shadow-sm dark:hover:border-white/10 dark:hover:bg-white/[0.05]">
-
-          <div className="relative">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-xs font-extrabold text-white shadow-lg shadow-violet-500/25 transition-transform group-hover:scale-105">
-              KD
+        <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2.5 rounded-xl py-1.5 pl-1.5 pr-2.5 sm:flex">
+            <div className="relative">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-xs font-extrabold text-white shadow-lg shadow-violet-500/25">
+                {userInitials}
+              </div>
+              <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-[#0b1020]" />
             </div>
 
-            <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-[#0b1020]" />
+            <div className="text-left">
+              <p className="text-xs font-bold text-slate-800 dark:text-white">
+                {userName}
+              </p>
+              <p className="mt-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                {membership?.role || "Member"}
+              </p>
+            </div>
           </div>
 
-          <div className="hidden text-left sm:block">
-            <p className="text-xs font-bold text-slate-800 dark:text-white">
-              Kartik Deore
-            </p>
-            <p className="mt-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-              Administrator
-            </p>
-          </div>
-
-          <ChevronDown
-            size={14}
-            className="hidden text-slate-400 transition-transform duration-200 group-hover:translate-y-0.5 sm:block"
-          />
-        </button>
+          {/* Logout */}
+          <button
+            onClick={handleLogout}
+            title="Logout"
+            aria-label="Logout"
+            className="flex h-10 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-rose-600 transition-all hover:border-rose-300 hover:bg-rose-100 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/20"
+          >
+            <LogOut size={17} />
+            <span className="hidden text-xs font-semibold sm:inline">
+              Logout
+            </span>
+          </button>
+        </div>
       </div>
     </header>
   );

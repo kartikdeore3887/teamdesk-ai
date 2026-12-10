@@ -102,7 +102,7 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`glass-sidebar fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col p-4 transition-transform duration-300 lg:translate-x-0 ${
+        className={`lightning-edge lightning-edge-vertical glass-sidebar fixed inset-y-3 left-3 z-50 flex w-[264px] flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white/85 p-4 shadow-[0_15px_45px_-18px_rgba(79,70,229,0.20)] backdrop-blur-2xl transition-transform duration-300 dark:border-white/[0.08] dark:bg-[#0b1020]/90 dark:shadow-[0_15px_45px_-18px_rgba(0,0,0,0.65)] lg:translate-x-0 ${
           mobileMenu ? "translate-x-0" : "-translate-x-full"
         }`}
       >

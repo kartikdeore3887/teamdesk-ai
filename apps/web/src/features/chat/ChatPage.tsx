@@ -21,10 +21,17 @@ import {
   Stars,
 } from "lucide-react";
 
+import { useAuth } from "../../contexts/AuthContext";
+import api from "../../lib/api";
+
 type Message = {
   id: number;
   role: "user" | "assistant";
   content: string;
+};
+
+type ChatPageProps = {
+  conversationId?: string | null;
 };
 
 const prompts = [
@@ -62,7 +69,11 @@ const prompts = [
   },
 ];
 
-export default function ChatPage() {
+export default function ChatPage({
+  conversationId = null,
+}: ChatPageProps) {
+  const { user, accessToken, isAuthenticated } = useAuth();
+
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -71,85 +82,143 @@ export default function ChatPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const [activeConversationId, setActiveConversationId] =
+  useState<string | null>(conversationId);
+
+useEffect(() => {
+  setActiveConversationId(conversationId);
+}, [conversationId]);
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  const sendMessage = async (value: string) => {
-    const message = value.trim();
+  // Send Chat Message
+// Send Chat Message
+const sendMessage = async (value: string) => {
+  const message = value.trim();
 
-    if (!message || loading) return;
+  if (!message || loading) return;
+
+  if (!isAuthenticated || !accessToken) {
+    setError("Please login to use TeamDesk AI.");
+    return;
+  }
+
+  setMessages((previous) => [
+    ...previous,
+    {
+      id: Date.now(),
+      role: "user",
+      content: message,
+    },
+  ]);
+
+  setInput("");
+  setError("");
+  setLoading(true);
+
+  try {
+    let currentConversationId = activeConversationId;
+
+    // Create conversation if one does not exist
+    if (!currentConversationId) {
+      const conversationResponse = await api.post(
+        "/conversations",
+        {
+          title: message.slice(0, 60),
+        }
+      );
+
+      if (!conversationResponse.data?.success) {
+        throw new Error(
+          conversationResponse.data?.message ||
+            "Unable to create conversation."
+        );
+      }
+
+      currentConversationId =
+        conversationResponse.data?.conversation?.conversationId;
+
+      if (!currentConversationId) {
+        throw new Error("Conversation ID not received from server.");
+      }
+
+      setActiveConversationId(currentConversationId);
+    }
+
+    // Send message to AI
+    const response = await api.post("/chat", {
+      message,
+      conversationId: currentConversationId,
+    });
+
+    const result = response.data;
+
+    if (!result?.success) {
+      throw new Error(
+        result?.message || "Unable to generate response."
+      );
+    }
+
+    const aiResponse = result.message;
+
+    const responseContent =
+      typeof aiResponse === "string"
+        ? aiResponse
+        : aiResponse?.aiResponse ||
+          aiResponse?.content ||
+          JSON.stringify(aiResponse);
 
     setMessages((previous) => [
       ...previous,
       {
-        id: Date.now(),
-        role: "user",
-        content: message,
+        id: Date.now() + 1,
+        role: "assistant",
+        content: responseContent,
       },
     ]);
+  } catch (err: any) {
+    console.error("Chat API Error:", err);
 
-    setInput("");
-    setError("");
-    setLoading(true);
-
-    try {
-      const response = await fetch("http://localhost:5000/api/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ message }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Unable to generate response.");
-      }
-
-      setMessages((previous) => [
-        ...previous,
-        {
-          id: Date.now() + 1,
-          role: "assistant",
-          content: result.data.aiResponse,
-        },
-      ]);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Something went wrong."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+    setError(
+      err.response?.data?.message ||
+        err.message ||
+        "Something went wrong."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     void sendMessage(input);
   };
 
-  const handleNewChat = () => {
-    if (loading) return;
+const handleNewChat = () => {
+  if (loading) return;
 
-    setMessages([]);
-    setInput("");
-    setError("");
-    textareaRef.current?.focus();
-  };
+  setMessages([]);
+  setInput("");
+  setError("");
+  setActiveConversationId(null);
+
+  textareaRef.current?.focus();
+};
 
   return (
     <div className="relative isolate min-h-[calc(100vh-5rem)] overflow-hidden bg-[#f0f1fb] text-slate-900 transition-colors duration-500 dark:bg-[#080b14] dark:text-white">
 
-      {/* Ambient background lighting */}
+      {/* Ambient Background Lighting */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute -left-32 -top-20 h-[450px] w-[450px] rounded-full bg-violet-400/25 blur-[130px] dark:bg-violet-700/20" />
         <div className="absolute right-0 top-20 h-[420px] w-[420px] rounded-full bg-blue-400/25 blur-[130px] dark:bg-blue-700/20" />
         <div className="absolute bottom-0 left-1/3 h-[400px] w-[400px] rounded-full bg-cyan-300/20 blur-[130px] dark:bg-indigo-700/15" />
         <div className="absolute bottom-0 right-0 h-[350px] w-[350px] rounded-full bg-fuchsia-300/15 blur-[120px] dark:bg-fuchsia-900/15" />
 
-        <div className="absolute inset-0 opacity-[0.035] dark:opacity-[0.06]"
+        <div
+          className="absolute inset-0 opacity-[0.035] dark:opacity-[0.06]"
           style={{
             backgroundImage:
               "linear-gradient(rgba(100,100,150,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(100,100,150,0.5) 1px, transparent 1px)",
@@ -160,10 +229,10 @@ export default function ChatPage() {
 
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-[1800px] flex-col p-3 sm:p-5 lg:p-7">
 
-        {/* Glass application container */}
+        {/* Glass Application Container */}
         <div className="relative flex flex-1 flex-col overflow-hidden rounded-[28px] border border-white/80 bg-white/55 shadow-[0_25px_100px_-35px_rgba(55,48,110,0.25)] backdrop-blur-2xl dark:border-white/[0.09] dark:bg-[#111522]/75 dark:shadow-[0_25px_100px_-35px_rgba(0,0,0,0.8)]">
 
-          {/* Top toolbar */}
+          {/* Header */}
           <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/60 bg-white/35 px-4 py-4 backdrop-blur-2xl dark:border-white/[0.07] dark:bg-white/[0.025] sm:px-6 lg:px-8">
 
             <button className="flex items-center gap-2.5 rounded-xl border border-white/80 bg-white/65 px-3 py-2.5 shadow-sm backdrop-blur-xl transition hover:bg-white dark:border-white/10 dark:bg-white/[0.06] dark:hover:bg-white/10">
@@ -237,7 +306,7 @@ export default function ChatPage() {
                   </div>
 
                   <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-                    Hey Kartik,
+                    Hey {user?.name || "there"},
                     <span className="block bg-gradient-to-r from-violet-600 via-indigo-600 to-blue-500 bg-clip-text pb-2 text-transparent dark:from-violet-400 dark:via-blue-400 dark:to-cyan-300">
                       Ready to achieve great things?
                     </span>
@@ -249,7 +318,7 @@ export default function ChatPage() {
                   </p>
                 </div>
 
-                {/* Suggestion cards */}
+                {/* Suggestion Cards */}
                 <div className="mt-10 grid w-full max-w-4xl gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   {prompts.map((item) => {
                     const Icon = item.icon;
@@ -283,7 +352,6 @@ export default function ChatPage() {
                     );
                   })}
                 </div>
-
               </div>
             ) : (
               <div className="mx-auto w-full max-w-4xl flex-1 space-y-7 overflow-y-auto px-4 py-8 sm:px-8">
@@ -337,6 +405,7 @@ export default function ChatPage() {
                       <p className="mb-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                         TeamDesk AI
                       </p>
+
                       <div className="flex items-center gap-3 rounded-2xl rounded-tl-sm border border-white/80 bg-white/60 px-4 py-3 text-sm text-slate-500 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-400">
                         <LoaderCircle size={17} className="animate-spin text-violet-500" />
                         Thinking...
@@ -353,7 +422,11 @@ export default function ChatPage() {
             {error && (
               <div className="mx-auto mb-3 flex w-[90%] max-w-3xl items-center justify-between rounded-xl border border-red-300/50 bg-red-50/80 px-4 py-3 text-sm text-red-600 backdrop-blur-xl dark:border-red-500/20 dark:bg-red-950/40 dark:text-red-300">
                 {error}
-                <button onClick={() => setError("")} className="text-xs font-bold underline">
+
+                <button
+                  onClick={() => setError("")}
+                  className="text-xs font-bold underline"
+                >
                   Dismiss
                 </button>
               </div>
@@ -429,16 +502,19 @@ export default function ChatPage() {
                   <ShieldCheck size={13} />
                   <span>Your AI workspace · Verify important information</span>
                   <span className="hidden sm:inline">·</span>
-                  <span className="hidden sm:inline">Enter to send, Shift + Enter for new line</span>
+                  <span className="hidden sm:inline">
+                    Enter to send, Shift + Enter for new line
+                  </span>
                 </div>
               </div>
             </div>
           </main>
         </div>
 
-        {/* Outside footer */}
+        {/* Footer */}
         <footer className="flex items-center justify-between px-2 pb-1 pt-4 text-[10px] text-slate-500 dark:text-slate-500">
           <span>© 2026 TeamDesk AI</span>
+
           <span className="flex items-center gap-1.5">
             <MessageSquare size={12} />
             Intelligent workspace
