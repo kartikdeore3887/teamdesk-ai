@@ -1,4 +1,3 @@
-
 import { MongoClient } from "mongodb";
 import dotenv from "dotenv";
 import path from "node:path";
@@ -48,6 +47,7 @@ export async function initializeCollections() {
     "messages",
     "agent_threads",
     "agent_memories",
+    "documents",
   ];
 
   try {
@@ -58,14 +58,8 @@ export async function initializeCollections() {
 
       if (!exists) {
         await db.createCollection(collectionName);
-
-        console.log(
-          `Collection '${collectionName}' created successfully.`
-        );
       } else {
-        console.log(
-          `Collection '${collectionName}' already exists.`
-        );
+        console.log(`Collection '${collectionName}' already exists.`);
       }
     }
   } catch (error) {
@@ -80,22 +74,17 @@ export async function createDatabaseIndexes() {
 
   try {
     // Users indexes
-    await db.collection("users").createIndex(
-      { email: 1 },
-      { unique: true }
-    );
+    await db.collection("users").createIndex({ email: 1 }, { unique: true });
 
     // Organizations indexes
-    await db.collection("organizations").createIndex(
-      { slug: 1 },
-      { unique: true }
-    );
+    await db
+      .collection("organizations")
+      .createIndex({ slug: 1 }, { unique: true });
 
     // Memberships indexes
-    await db.collection("memberships").createIndex(
-      { tenantId: 1, userId: 1 },
-      { unique: true }
-    );
+    await db
+      .collection("memberships")
+      .createIndex({ tenantId: 1, userId: 1 }, { unique: true });
 
     // Conversations indexes
     await db.collection("conversations").createIndex({
@@ -115,6 +104,25 @@ export async function createDatabaseIndexes() {
     await db.collection("agent_memories").createIndex({
       tenantId: 1,
       userId: 1,
+    });
+
+    // Document indexes
+
+    // Unique document per tenant
+    await db.collection("documents").createIndex(
+      {
+        tenantId: 1,
+        documentId: 1,
+      },
+      {
+        unique: true,
+      },
+    );
+
+    // Tenant-wise document listing
+    await db.collection("documents").createIndex({
+      tenantId: 1,
+      createdAt: -1,
     });
 
     console.log("MongoDB indexes created successfully!");
