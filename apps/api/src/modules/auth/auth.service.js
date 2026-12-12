@@ -1,4 +1,4 @@
-import argon2 from "argon2";
+import bcrypt from "bcryptjs";
 
 import {
   findUserByEmail,
@@ -19,17 +19,25 @@ import {
 import { generateAccessToken } from "../../config/jwt.js";
 
 export const hashPassword = async (password) => {
-  const hashedPassword = await argon2.hash(password, {
-    type: argon2.argon2id,
-  });
+  const saltRounds = 12;
+
+  const hashedPassword = await bcrypt.hash(
+    password,
+    saltRounds
+  );
 
   return hashedPassword;
 };
 
-export const verifyPassword = async (hashedPassword, plainPassword) => {
-  return await argon2.verify(hashedPassword, plainPassword);
+export const verifyPassword = async (
+  hashedPassword,
+  plainPassword
+) => {
+  return await bcrypt.compare(
+    plainPassword,
+    hashedPassword
+  );
 };
-
 
 export const registerUser = async ({
   name,
