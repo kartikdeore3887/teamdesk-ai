@@ -2,6 +2,7 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import type { ReactNode } from "react";
+import GlobalLoader from "../components/common/GlobalLoader";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -11,11 +12,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p>Loading...</p>
-      </div>
-    );
+    return <GlobalLoader message="Securing your workspace..." />;
   }
 
   if (!isAuthenticated) {

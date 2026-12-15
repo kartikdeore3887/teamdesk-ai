@@ -1,16 +1,13 @@
 
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext.js";
+import GlobalLoader from "../components/common/GlobalLoader";
 
 const PublicRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p>Loading...</p>
-      </div>
-    );
+    return <GlobalLoader message="Checking your session..." />;
   }
 
   if (isAuthenticated) {

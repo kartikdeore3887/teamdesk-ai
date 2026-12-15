@@ -1,6 +1,10 @@
 
 import { createDocumentService } from "./documents.service.js";
 
+import {
+  indexDocument,
+} from "../../../../../packages/ai-core/src/services/document-indexing.service.js";
+
 export const uploadDocument = async (req, res, next) => {
   try {
     const file = req.file;
@@ -13,24 +17,34 @@ export const uploadDocument = async (req, res, next) => {
       });
     }
 
+    // Step 1: Create document in MongoDB
     const document = await createDocumentService({
       file,
       userId,
       tenantId,
     });
 
+    // Step 2: Index document
+    const indexingResult = await indexDocument({
+      tenantId,
+      documentId: document.documentId,
+      userId,
+      filePath: document.filePath,
+    });
+
+    // Step 3: Send success response
     return res.status(201).json({
       success: true,
-      message: "Document uploaded successfully",
+      message: "Document uploaded and indexed successfully",
       data: {
         documentId: document.documentId,
         fileName: document.fileName,
-        mimeType: document.mimeType,
-        fileSize: document.fileSize,
-        status: document.status,
-        createdAt: document.createdAt,
+        status: "completed",
+        totalChunks: indexingResult.totalChunks,
+        totalVectors: indexingResult.totalVectors,
       },
     });
+
   } catch (error) {
     next(error);
   }

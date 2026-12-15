@@ -40,10 +40,3 @@ export const splitTextIntoChunks = (
   // Step 6: Return chunks
   return chunks;
 };
-const result = splitTextIntoChunks(
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-  10,
-  2
-);
-
-console.log(result);

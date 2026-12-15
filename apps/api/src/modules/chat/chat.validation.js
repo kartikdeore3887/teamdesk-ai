@@ -1,8 +1,8 @@
-
+import { z } from "zod";
 export const chatSchema = z.object({
   message: z.string().trim().min(1, "Message is required"),
-
   conversationId: z.string().optional(),
+  mode: z.enum(["hr", "rag"]).default("hr"),
 });
 
 export const validateChat = (req, res, next) => {

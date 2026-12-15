@@ -2,7 +2,7 @@
 import { processMessage } from "./chat.service.js";
 
 export const sendMessage = async (req, res) => {
-  const { message, conversationId } = req.body;
+  const { message, conversationId, mode } = req.body;
 
   const { userId, tenantId } = req.user;
 
@@ -26,6 +26,7 @@ export const sendMessage = async (req, res) => {
       tenantId,
       userId,
       conversationId,
+      mode
     });
 
     return res.status(200).json({
