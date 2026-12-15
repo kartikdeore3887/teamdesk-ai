@@ -6,10 +6,8 @@ const VECTOR_SIZE = 768;
 
 export async function createCollection() {
   try {
-    // Step 1: Get existing collections
     const response = await qdrantClient.getCollections();
 
-    // Step 2: Check collection exists
     const collectionExists = response.collections.some(
       (collection) => collection.name === COLLECTION_NAME
     );
@@ -19,7 +17,6 @@ export async function createCollection() {
       return;
     }
 
-    // Step 3: Create collection
     await qdrantClient.createCollection(COLLECTION_NAME, {
       vectors: {
         size: VECTOR_SIZE,

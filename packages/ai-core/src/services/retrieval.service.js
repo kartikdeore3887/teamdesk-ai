@@ -1,6 +1,9 @@
+
 import { generateQueryEmbedding } from "../rag/embeddings.service.js";
 
-import { searchSimilarVectors } from "../../../database/qdrant/repositories/vector.repository.js";
+import {
+    searchSimilarVectors,
+} from "../../../database/qdrant/repositories/vector.repository.js";
 
 export const retrieveRelevantChunks = async ({
     tenantId,
@@ -52,8 +55,14 @@ export const retrieveRelevantChunks = async ({
             documentId: item.payload?.documentId,
             chunkIndex: item.payload?.chunkIndex,
         }))
-        .filter((item) => typeof item.content === "string" && item.content.trim());
-    console.log("Retrieved Chunks:", similarVectors.length);
+        .filter(
+            (item) =>
+                typeof item.content === "string" &&
+                item.content.trim()
+        );
+
+    console.log("Retrieved Chunks:", relevantChunks.length);
+
     // 8. Return relevant chunks
     return relevantChunks;
 };

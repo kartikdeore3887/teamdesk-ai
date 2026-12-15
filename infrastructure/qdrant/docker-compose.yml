@@ -1,14 +1,14 @@
-
 services:
   qdrant:
     image: qdrant/qdrant:latest
     container_name: teamdesk-qdrant
     restart: unless-stopped
     ports:
-      - "127.0.0.1:6333:6333"
+      - "6333:6333"
+      - "6334:6334"
     volumes:
-      - qdrant_storage:/qdrant/storage
+      - teamdesk-qdrant-data:/qdrant/storage
 
 volumes:
-  qdrant_storage:
-    name: teamdesk_qdrant_data
+  teamdesk-qdrant-data:
+    external: true

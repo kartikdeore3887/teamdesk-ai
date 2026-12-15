@@ -1,4 +1,5 @@
 import app from "./app.js";
+import { createCollection } from "../../../packages/database/qdrant/collections.js";
 
 import {
   initializeCollections,
@@ -17,7 +18,7 @@ const startServer = async () => {
     await initializeCollections();
     await createDatabaseIndexes();
 
-    // Ensure the Qdrant collection exists before document indexing or RAG.
+      // Initialize Qdrant
     await createCollection();
 
     app.listen(PORT, () => {
