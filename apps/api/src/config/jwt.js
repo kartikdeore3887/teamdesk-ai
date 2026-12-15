@@ -1,14 +1,23 @@
+import dotenv from "dotenv";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { SignJWT, jwtVerify } from "jose";
 
-const secret = process.env.JWT_ACCESS_SECRET;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
+// Load the project-root environment file before reading JWT settings.
+dotenv.config({
+  path: path.resolve(__dirname, "../../../.env"),
+});
+
+const secret = process.env.JWT_ACCESS_SECRET;
 
 if (!secret) {
   throw new Error("JWT_ACCESS_SECRET is missing in environment variables");
 }
 
 const secretKey = new TextEncoder().encode(secret);
-
 
 export const generateAccessToken = async (user) => {
   const token = await new SignJWT({
@@ -22,7 +31,6 @@ export const generateAccessToken = async (user) => {
 
   return token;
 };
-
 
 export const verifyAccessToken = async (token) => {
   try {
