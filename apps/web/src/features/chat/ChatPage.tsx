@@ -20,11 +20,17 @@ import api from "../../lib/api";
 
 import GlobalLoader from "../../components/common/GlobalLoader";
 
+type Source = {
+  documentId: string;
+  chunkIndex: number;
+  score: number;
+};
 
 type Message = {
   id: number;
   role: "user" | "assistant";
   content: string;
+  sources?: Source[];
 };
 
 type ChatPageProps = {
@@ -62,20 +68,18 @@ const prompts = [
   },
 ];
 
-export default function ChatPage({
-  conversationId = null,
-}: ChatPageProps) {
+export default function ChatPage({ conversationId = null }: ChatPageProps) {
   const { user, accessToken, isAuthenticated } = useAuth();
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [activeConversationId, setActiveConversationId] = useState<string | null>(
-    conversationId
-  );
+  const [activeConversationId, setActiveConversationId] = useState<
+    string | null
+  >(conversationId);
   const [isDark, setIsDark] = useState(() =>
-    document.documentElement.classList.contains("dark")
+    document.documentElement.classList.contains("dark"),
   );
 
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -145,7 +149,7 @@ export default function ChatPage({
         if (!conversationResponse.data?.success) {
           throw new Error(
             conversationResponse.data?.message ||
-              "Unable to create conversation."
+              "Unable to create conversation.",
           );
         }
 
@@ -162,6 +166,7 @@ export default function ChatPage({
       const response = await api.post("/chat", {
         message,
         conversationId: currentConversationId,
+        mode: "rag",
       });
 
       const result = response.data;
@@ -175,25 +180,29 @@ export default function ChatPage({
       const responseContent =
         typeof aiResponse === "string"
           ? aiResponse
-          : aiResponse?.aiResponse ||
+          : aiResponse?.answer ||
+            aiResponse?.aiResponse ||
             aiResponse?.content ||
-            JSON.stringify(aiResponse);
+            "No response received from AI.";
 
-      setMessages((previous) => [
-        ...previous,
+      const responseSources = Array.isArray(aiResponse?.sources)
+        ? aiResponse.sources
+        : [];
+
+      setMessages((prev) => [
+        ...prev,
         {
           id: Date.now() + 1,
           role: "assistant",
           content: responseContent,
+          sources: responseSources,
         },
       ]);
     } catch (err: any) {
       console.error("Chat API Error:", err);
 
       setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Something went wrong."
+        err.response?.data?.message || err.message || "Something went wrong.",
       );
     } finally {
       setLoading(false);
@@ -252,8 +261,6 @@ export default function ChatPage({
       <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6">
         {messages.length === 0 ? (
           <div className="mx-auto flex h-full max-w-3xl flex-col items-center justify-center py-2">
-          
-
             <h1 className="text-center font-heading text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">
               <span className="bg-gradient-to-r from-violet-600 via-indigo-500 to-cyan-500 bg-clip-text text-transparent dark:from-violet-400 dark:via-indigo-300 dark:to-cyan-300">
                 Hello, {firstName}
@@ -338,7 +345,7 @@ export default function ChatPage({
               );
             })}
 
-           {loading && <GlobalLoader variant="chat" />}
+            {loading && <GlobalLoader variant="chat" />}
 
             <div ref={bottomRef} />
           </div>

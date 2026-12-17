@@ -6,9 +6,6 @@ import {
   createDatabaseIndexes,
 } from "../../../packages/database/mongodb.js";
 
-import {
-  createCollection,
-} from "../../../packages/database/qdrant/collections.js";
 
 const PORT = Number(process.env.PORT) || 5000;
 
