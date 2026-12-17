@@ -558,7 +558,7 @@ export default function ChatPage({
                       </div>
 
                       {/* SOURCES */}
-
+{/* 
                       {message.sources &&
                         message.sources.length > 0 && (
                           <div className="mt-3 space-y-1">
@@ -585,7 +585,7 @@ export default function ChatPage({
                             )}
 
                           </div>
-                        )}
+                        )} */}
 
                     </div>
 
