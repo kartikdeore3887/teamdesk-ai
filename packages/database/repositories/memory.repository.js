@@ -1,4 +1,5 @@
 import { connectDB } from "../mongodb.js";
+import { generateQueryEmbedding } from "../../ai-core/src/rag/embeddings.service.js";
 
 // Save long-term memory
 
@@ -21,12 +22,16 @@ export async function saveMemory({
 
   const now = new Date();
 
+  const normalizedContent = content.trim();
+  const contentEmbedding = await generateQueryEmbedding(normalizedContent);
+
   const memory = {
     tenantId,
     userId,
     memoryType,
-    content: content.trim(),
+    content: normalizedContent,
     metadata,
+    contentEmbedding,
     createdAt: now,
     updatedAt: now,
   };
@@ -41,6 +46,7 @@ export async function saveMemory({
     {
       $set: {
         metadata: memory.metadata,
+        contentEmbedding: memory.contentEmbedding,
         updatedAt: memory.updatedAt,
       },
       $setOnInsert: {
