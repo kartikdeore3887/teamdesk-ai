@@ -319,7 +319,7 @@ export default function ChatPage({
       const response = await api.post("/chat", {
         message,
         conversationId: currentConversationId,
-        mode: "rag",
+        mode: "general",
       });
 
       const result = response.data;
