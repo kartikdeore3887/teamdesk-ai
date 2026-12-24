@@ -170,12 +170,13 @@ Remember to consider the previous conversation when it is a follow-up.
 `),
   ]);
 
-  const content = response.content;
+  console.log("LLM RESPONSE:", JSON.stringify(response.content));
+console.log("RESPONSE TYPE:", typeof response.content);
 
-  const result = parseRouterResponse(content);
+const content = response.content;
 
-  console.log("Mode Router Input:", message);
-  console.log("Mode Router Output:", result);
+
+const result = parseRouterResponse(content);
 
   return result;
 };

@@ -1,9 +1,18 @@
 
-import { runHRAgent } from "../../../../../packages/ai-core/src/agents/hr.agent.js";
+import {
+  runHRAgent,
+  runHRAgentStream,
+} from "../../../../../packages/ai-core/src/agents/hr.agent.js";
 
-import { generateRagChatResponse } from "../../../../../packages/ai-core/src/services/rag-chat.service.js";
+import {
+  generateRagChatResponse,
+  generateRagChatResponseStream,
+} from "../../../../../packages/ai-core/src/services/rag-chat.service.js";
 
-import { generateChatResponse } from "../../../../../packages/ai-core/src/chat/chat.service.js";
+import {
+  generateChatResponse,
+  generateChatResponseStream,
+} from "../../../../../packages/ai-core/src/chat/chat.service.js";
 
 import { classifyChatMode } from "../../../../../packages/ai-core/src/chat/mode-router.js";
 
@@ -11,24 +20,58 @@ import {
   getConversationMessages,
 } from "../../../../../packages/database/repositories/chat.repository.js";
 
-export const processMessage = async ({
+import {
+  extractAndSaveMemories,
+} from "../../../../../packages/ai-core/src/memory/memory.service.js";
+
+// --------------------------------------------------
+// Shared Validation
+// --------------------------------------------------
+
+const validateMessage = (message) => {
+  if (!message?.trim()) {
+    throw new Error("Message is required");
+  }
+};
+
+// --------------------------------------------------
+// Background Memory Extraction
+// --------------------------------------------------
+
+const scheduleMemoryExtraction = ({
+  message,
+  tenantId,
+  userId,
+}) => {
+  void extractAndSaveMemories({
+    message,
+    tenantId,
+    userId,
+  }).catch((error) => {
+    // Never allow memory extraction to break chat.
+    console.error(
+      "Background memory extraction failed:",
+      error.message,
+    );
+  });
+};
+
+// --------------------------------------------------
+// Dynamic Mode Classification
+// --------------------------------------------------
+
+const classifyMessage = async ({
   message,
   tenantId,
   userId,
   conversationId,
 }) => {
-  if (!message?.trim()) {
-    throw new Error("Message is required");
-  }
-
-  // 1. Get conversation history for AI mode classification
   const history = await getConversationMessages({
     tenantId,
     userId,
     conversationId,
   });
 
-  // 2. Let AI select the appropriate mode
   const routing = await classifyChatMode({
     message,
     conversationHistory: history,
@@ -39,7 +82,28 @@ export const processMessage = async ({
   console.log("AI Selected Mode:", mode);
   console.log("AI Routing Reason:", reason);
 
-  // 3. Execute the selected agent
+  return { mode, reason };
+};
+
+// --------------------------------------------------
+// Non-Streaming Flow
+// --------------------------------------------------
+
+export const processMessage = async ({
+  message,
+  tenantId,
+  userId,
+  conversationId,
+}) => {
+  validateMessage(message);
+
+  const { mode, reason } = await classifyMessage({
+    message,
+    tenantId,
+    userId,
+    conversationId,
+  });
+
   let response;
 
   switch (mode) {
@@ -74,12 +138,126 @@ export const processMessage = async ({
       throw new Error("Unsupported AI chat mode");
   }
 
+  // Start memory extraction after answer generation.
+  scheduleMemoryExtraction({
+    message,
+    tenantId,
+    userId,
+  });
+
+  const answer =
+    typeof response === "string"
+      ? response
+      : response?.answer ?? response?.content ?? "";
+
+  const sources = Array.isArray(response?.sources)
+    ? response.sources
+    : [];
+
   return {
     mode,
     reason,
-    response:
-      typeof response === "string"
-        ? response
-        : response?.answer ?? response,
+    response: {
+      answer,
+      sources,
+    },
+  };
+};
+
+// --------------------------------------------------
+// Streaming Flow
+// --------------------------------------------------
+
+export const processMessageStream = async ({
+  message,
+  tenantId,
+  userId,
+  conversationId,
+  onToken,
+  onMetadata,
+  onSources,
+}) => {
+  validateMessage(message);
+
+  const { mode, reason } = await classifyMessage({
+    message,
+    tenantId,
+    userId,
+    conversationId,
+  });
+
+  onMetadata?.({
+    mode,
+    reason,
+  });
+
+  let response;
+
+  switch (mode) {
+    case "general":
+      response = await generateChatResponseStream({
+        message,
+        tenantId,
+        userId,
+        conversationId,
+        onToken,
+      });
+      break;
+
+    case "rag":
+      response = await generateRagChatResponseStream({
+        tenantId,
+        userId,
+        conversationId,
+        query: message,
+        onToken,
+        onSources,
+      });
+      break;
+
+    case "hr":
+      response = await runHRAgentStream({
+        message,
+        tenantId,
+        userId,
+        conversationId,
+        onToken,
+      });
+      break;
+
+    default:
+      throw new Error("Unsupported AI chat mode");
+  }
+
+  // Stream has completed. Start memory extraction
+  // without waiting for the extraction LLM call.
+  scheduleMemoryExtraction({
+    message,
+    tenantId,
+    userId,
+  });
+
+  const answer =
+    typeof response === "string"
+      ? response
+      : response?.answer ?? response?.content ?? "";
+
+  const sources = Array.isArray(response?.sources)
+    ? response.sources
+    : [];
+
+  if (sources.length) {
+    onSources?.(sources);
+  }
+
+  console.log("Selected Mode:", mode);
+
+  return {
+    mode,
+    reason,
+    response: {
+      answer,
+      sources,
+    },
   };
 };

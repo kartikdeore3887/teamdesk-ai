@@ -1,6 +1,10 @@
 
 import { retrieveRelevantChunks } from "./retrieval.service.js";
-import { generateAnswer } from "./answer-generation.service.js";
+
+import {
+  generateAnswer,
+  generateAnswerStream,
+} from "./answer-generation.service.js";
 
 import {
   getConversationById,
@@ -8,7 +12,14 @@ import {
   saveMessage,
 } from "../../../database/repositories/chat.repository.js";
 
-// Build contextual query using recent conversation history
+import {
+  retrieveMemoryContext,
+} from "../memory/memory-retrieval.service.js";
+
+// --------------------------------------------------
+// Build Contextual Query
+// --------------------------------------------------
+
 const buildContextualQuery = (history, currentQuery) => {
   const recentHistory = history.slice(-6);
 
@@ -34,88 +45,204 @@ ${currentQuery}
 `.trim();
 };
 
-export const generateRagChatResponse = async ({
+// --------------------------------------------------
+// Shared RAG Preparation
+// --------------------------------------------------
+
+const prepareRagContext = async ({
   tenantId,
   query,
   userId,
   conversationId,
 }) => {
   if (
-    !tenantId ||
-    typeof tenantId !== "string" ||
-    !tenantId.trim() ||
-    !userId ||
-    typeof userId !== "string" ||
-    !userId.trim() ||
-    !conversationId ||
-    typeof conversationId !== "string" ||
-    !conversationId.trim() ||
-    !query ||
-    typeof query !== "string" ||
-    !query.trim()
+    !tenantId?.trim() ||
+    !userId?.trim() ||
+    !conversationId?.trim() ||
+    !query?.trim()
   ) {
-    throw new Error("Invalid tenant ID, user ID, conversation ID or query");
+    throw new Error(
+      "Invalid tenant ID, user ID, conversation ID or query"
+    );
   }
 
+  const safeTenantId = tenantId.trim();
+  const safeUserId = userId.trim();
+  const safeConversationId = conversationId.trim();
+  const safeQuery = query.trim();
+
   const conversation = await getConversationById({
-    tenantId: tenantId.trim(),
-    userId: userId.trim(),
-    conversationId: conversationId.trim(),
+    tenantId: safeTenantId,
+    userId: safeUserId,
+    conversationId: safeConversationId,
   });
 
   if (!conversation) {
     throw new Error("Conversation not found or access denied");
   }
 
-  // 1. Fetch previous conversation history before saving current message
   const history = await getConversationMessages({
-    tenantId: tenantId.trim(),
-    userId: userId.trim(),
-    conversationId: conversationId.trim(),
+    tenantId: safeTenantId,
+    userId: safeUserId,
+    conversationId: safeConversationId,
   });
 
-  // 2. Build contextual retrieval query
   const contextualQuery = buildContextualQuery(
     history,
-    query.trim()
+    safeQuery
   );
 
-  console.log("RAG Original Query:", query.trim());
-  console.log("RAG Contextual Query:", contextualQuery);
+  console.log("RAG Original Query:", safeQuery);
 
-  // 3. Save current user message
-  await saveMessage({
-    tenantId: tenantId.trim(),
-    userId: userId.trim(),
-    conversationId: conversationId.trim(),
-    role: "user",
-    content: query.trim(),
+  // Retrieve relevant long-term memories.
+  const { context: memoryContext } = await retrieveMemoryContext({
+    tenantId: safeTenantId,
+    userId: safeUserId,
+    query: contextualQuery,
+    limit: 5,
+    includeOrganization: false,
   });
 
-  // 4. Retrieve document chunks using conversation context
+  await saveMessage({
+    tenantId: safeTenantId,
+    userId: safeUserId,
+    conversationId: safeConversationId,
+    role: "user",
+    content: safeQuery,
+  });
+
+  // Document retrieval remains independent from memory retrieval.
   const chunks = await retrieveRelevantChunks({
-    tenantId: tenantId.trim(),
+    tenantId: safeTenantId,
     query: contextualQuery,
   });
 
-  // 5. Generate answer using original question and retrieved chunks
+  return {
+    tenantId: safeTenantId,
+    userId: safeUserId,
+    conversationId: safeConversationId,
+    query: safeQuery,
+    chunks,
+    memoryContext,
+  };
+};
+
+// --------------------------------------------------
+// Save Assistant Response
+// --------------------------------------------------
+
+const saveAssistantResponse = async ({
+  tenantId,
+  userId,
+  conversationId,
+  answer,
+}) => {
+  await saveMessage({
+    tenantId,
+    userId,
+    conversationId,
+    role: "assistant",
+    content: answer,
+  });
+};
+
+// --------------------------------------------------
+// Non-Streaming RAG
+// --------------------------------------------------
+
+export const generateRagChatResponse = async ({
+  tenantId,
+  query,
+  userId,
+  conversationId,
+}) => {
+  const context = await prepareRagContext({
+    tenantId,
+    query,
+    userId,
+    conversationId,
+  });
+
   const result = await generateAnswer({
-    query: query.trim(),
-    relevantChunks: chunks,
+    query: context.query,
+    relevantChunks: context.chunks,
+    memoryContext: context.memoryContext,
   });
 
   if (!result || typeof result.answer !== "string") {
     throw new Error("Invalid AI response");
   }
 
-  // 6. Save assistant response
-  await saveMessage({
-    tenantId: tenantId.trim(),
-    userId: userId.trim(),
-    conversationId: conversationId.trim(),
-    role: "assistant",
-    content: result.answer,
+  await saveAssistantResponse({
+    tenantId: context.tenantId,
+    userId: context.userId,
+    conversationId: context.conversationId,
+    answer: result.answer,
   });
 
-  return result;
+  return {
+    answer: result.answer,
+    sources: result.sources ?? [],
+  };
+};
+
+// --------------------------------------------------
+// Streaming RAG
+// --------------------------------------------------
+
+export const generateRagChatResponseStream = async ({
+  tenantId,
+  query,
+  userId,
+  conversationId,
+  onToken,
+  onSources,
+}) => {
+  const context = await prepareRagContext({
+    tenantId,
+    query,
+    userId,
+    conversationId,
+  });
+
+  let answer = "";
+
+  const result = await generateAnswerStream({
+    query: context.query,
+    relevantChunks: context.chunks,
+    memoryContext: context.memoryContext,
+
+    onToken: (token) => {
+      if (typeof token !== "string" || !token) {
+        return;
+      }
+
+      answer += token;
+      onToken?.(token);
+    },
+  });
+
+  if (!result || typeof result.answer !== "string") {
+    throw new Error("Invalid AI response");
+  }
+
+  answer = result.answer;
+
+  const sources = Array.isArray(result.sources)
+    ? result.sources
+    : [];
+
+  onSources?.(sources);
+
+  await saveAssistantResponse({
+    tenantId: context.tenantId,
+    userId: context.userId,
+    conversationId: context.conversationId,
+    answer,
+  });
+
+  return {
+    answer,
+    sources,
+  };
 };
