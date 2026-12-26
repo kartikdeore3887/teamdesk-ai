@@ -75,7 +75,7 @@ export async function retrieveMemoryContext({
       console.log(`[MEMORY RETRIEVAL] Memory ${index + 1}:`, {
         content: memory.content,
         scope: memory.scope,
-        score: memory.score,
+        score: memory.relevanceScore,
       });
     });
 

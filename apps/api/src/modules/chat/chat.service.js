@@ -246,9 +246,7 @@ export const processMessageStream = async ({
     ? response.sources
     : [];
 
-  if (sources.length) {
-    onSources?.(sources);
-  }
+ 
 
   console.log("Selected Mode:", mode);
 
