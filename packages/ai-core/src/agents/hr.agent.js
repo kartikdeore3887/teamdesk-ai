@@ -234,8 +234,20 @@ export const runHRAgentStream = async ({
   );
 
   for await (const [messageChunk, metadata] of stream) {
+
+      console.log("[HR STREAM DEBUG]", {
+    node: metadata?.langgraph_node,
+    messageType: messageChunk?._getType?.(),
+    contentType: typeof messageChunk?.content,
+    content: messageChunk?.content,
+    toolCalls: messageChunk?.tool_calls,
+    toolCallChunks: messageChunk?.tool_call_chunks,
+  });
     // Only process the agent's model node.
-    if (metadata?.langgraph_node !== "model") {
+    if (
+      metadata?.langgraph_node !== "model" &&
+      metadata?.langgraph_node !== "model_request"
+    ) {
       continue;
     }
 
