@@ -1,5 +1,10 @@
+
 import { extractMemories } from "./memory-extractor.js";
-import { saveMemory } from "../../../database/repositories/memory.repository.js";
+
+import {
+  saveMemory,
+  findSimilarMemories,
+} from "../../../database/repositories/memory.repository.js";
 
 // --------------------------------------------------
 // Configuration
@@ -7,9 +12,15 @@ import { saveMemory } from "../../../database/repositories/memory.repository.js"
 
 const MAX_MESSAGE_LENGTH = 5000;
 
+// Conservative threshold for semantic duplicate detection.
+// We will calibrate this after testing real memories.
+const SIMILARITY_DUPLICATE_THRESHOLD = 0.85;
+
 // Selective extraction: avoid an LLM call for ordinary chat messages.
+
 const MEMORY_CANDIDATE_PATTERN =
-  /\b(remember|from now on|going forward|i am|i'm|i work|my role|my job|my preference|i prefer|i like|i use|our company|our organization|our team|we use|i always)\b|मला .{1,80} आवडत[ेाी]/i;
+  /\b(remember|from now on|going forward|i am|i'm|im|my name is|call me|i work|my role|my job|my preference|i prefer|i like|i use|our company|our organization|our team|we use|i always)\b/i;
+
 
 // Conservative guard for sensitive information.
 const SENSITIVE_INFORMATION_PATTERN =
@@ -29,9 +40,14 @@ const containsSensitiveInformation = (content) => {
 
 // --------------------------------------------------
 // Extract and Save User Memories
+// With Semantic Duplicate Detection
 // --------------------------------------------------
 
-export const extractAndSaveMemories = async ({ tenantId, userId, message }) => {
+export const extractAndSaveMemories = async ({
+  tenantId,
+  userId,
+  message,
+}) => {
   console.log("[MEMORY DEBUG] Extraction started.");
 
   if (!tenantId || !userId) {
@@ -46,15 +62,17 @@ export const extractAndSaveMemories = async ({ tenantId, userId, message }) => {
       skipped: true,
       reason: "Empty message.",
       savedCount: 0,
+      duplicateCount: 0,
     };
   }
 
   const normalizedMessage = message.trim();
 
   console.log("[MEMORY DEBUG] Message validation passed.");
+
   console.log(
     "[MEMORY DEBUG] Candidate check:",
-    isMemoryCandidate(normalizedMessage)
+    isMemoryCandidate(normalizedMessage),
   );
 
   if (normalizedMessage.length > MAX_MESSAGE_LENGTH) {
@@ -65,6 +83,7 @@ export const extractAndSaveMemories = async ({ tenantId, userId, message }) => {
       skipped: true,
       reason: "Message exceeds memory extraction limit.",
       savedCount: 0,
+      duplicateCount: 0,
     };
   }
 
@@ -76,6 +95,7 @@ export const extractAndSaveMemories = async ({ tenantId, userId, message }) => {
       skipped: true,
       reason: "No memory candidate detected.",
       savedCount: 0,
+      duplicateCount: 0,
     };
   }
 
@@ -87,8 +107,13 @@ export const extractAndSaveMemories = async ({ tenantId, userId, message }) => {
       skipped: true,
       reason: "Sensitive information detected.",
       savedCount: 0,
+      duplicateCount: 0,
     };
   }
+
+  // --------------------------------------------------
+  // Extract Memories
+  // --------------------------------------------------
 
   console.log("[MEMORY DEBUG] Calling memory extractor...");
 
@@ -97,28 +122,79 @@ export const extractAndSaveMemories = async ({ tenantId, userId, message }) => {
   try {
     extractedMemories = await extractMemories(normalizedMessage);
 
-    console.log("[MEMORY DEBUG] Extracted count:", extractedMemories.length);
+    console.log(
+      "[MEMORY DEBUG] Extracted count:",
+      extractedMemories.length,
+    );
   } catch (error) {
-    console.error("[MEMORY DEBUG] Extraction failed:", error.message);
+    console.error(
+      "[MEMORY DEBUG] Extraction failed:",
+      error.message,
+    );
 
     return {
       success: false,
       skipped: false,
       reason: "Memory extraction failed.",
       savedCount: 0,
+      duplicateCount: 0,
       failedCount: 1,
     };
   }
 
+  // --------------------------------------------------
+  // Save Memories with Duplicate Detection
+  // --------------------------------------------------
+
   let savedCount = 0;
+  let duplicateCount = 0;
   let failedCount = 0;
 
   for (const memory of extractedMemories) {
-    if (!memory?.content || containsSensitiveInformation(memory.content)) {
+    if (
+      !memory ||
+      typeof memory.content !== "string" ||
+      !memory.content.trim()
+    ) {
+      console.log("[MEMORY DEBUG] Skipped: Invalid memory content.");
+      continue;
+    }
+
+    if (containsSensitiveInformation(memory.content)) {
+      console.log("[MEMORY DEBUG] Skipped: Sensitive memory.");
       continue;
     }
 
     try {
+      // Step 1: Find semantically similar memories
+      const similarMemories = await findSimilarMemories({
+        tenantId,
+        userId,
+        memoryType: memory.memoryType,
+        content: memory.content,
+        scope: "user",
+        limit: 5,
+      });
+
+      const bestMatch = similarMemories[0];
+
+      // Step 2: Check duplicate threshold
+      if (
+        bestMatch &&
+        bestMatch.similarityScore >= SIMILARITY_DUPLICATE_THRESHOLD
+      ) {
+        duplicateCount++;
+
+        console.log("[MEMORY DEBUG] Duplicate detected:", {
+          content: memory.content,
+          matchedContent: bestMatch.content,
+          similarityScore: bestMatch.similarityScore,
+        });
+
+        continue;
+      }
+
+      // Step 3: Save as a new memory
       await saveMemory({
         tenantId,
         userId,
@@ -132,25 +208,33 @@ export const extractAndSaveMemories = async ({ tenantId, userId, message }) => {
 
       savedCount++;
 
-      console.log("[MEMORY DEBUG] Memory saved successfully.");
+      console.log("[MEMORY DEBUG] New memory saved successfully.");
     } catch (error) {
       failedCount++;
 
-      console.error("[MEMORY DEBUG] Persistence failed:", error.message);
+      console.error(
+        "[MEMORY DEBUG] Memory processing failed:",
+        error.message,
+      );
     }
   }
 
-  console.log("[MEMORY DEBUG] Final result:", {
+  // --------------------------------------------------
+  // Final Result
+  // --------------------------------------------------
+
+  const result = {
     extractedCount: extractedMemories.length,
     savedCount,
+    duplicateCount,
     failedCount,
-  });
+  };
+
+  console.log("[MEMORY DEBUG] Final result:", result);
 
   return {
     success: failedCount === 0,
     skipped: false,
-    extractedCount: extractedMemories.length,
-    savedCount,
-    failedCount,
+    ...result,
   };
 };
