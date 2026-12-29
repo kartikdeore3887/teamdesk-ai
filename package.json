@@ -8,7 +8,7 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test ./tests/memory.repository.test.js && node --test ./tests/rag/text-chunker.service.test.js && node --test ./tests/rag/pdf-parser.service.test.js"
   },
   "keywords": [],
   "author": "",

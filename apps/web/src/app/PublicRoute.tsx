@@ -1,9 +1,13 @@
-
 import { Navigate } from "react-router-dom";
+import type { ReactNode } from "react";
 import { useAuth } from "../contexts/AuthContext.js";
 import GlobalLoader from "../components/common/GlobalLoader";
 
-const PublicRoute = ({ children }) => {
+type PublicRouteProps = {
+  children: ReactNode;
+};
+
+const PublicRoute = ({ children }: PublicRouteProps) => {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {

@@ -1,4 +1,3 @@
-
 import {
   useEffect,
   useRef,
@@ -30,6 +29,7 @@ type Source = {
   documentId: string;
   chunkIndex: number;
   score: number;
+  pageNumber: number | null;
 };
 
 type AIMode = "general" | "rag" | "hr";
@@ -87,9 +87,7 @@ const prompts = [
   },
 ];
 
-export default function ChatPage({
-  conversationId = null,
-}: ChatPageProps) {
+export default function ChatPage({ conversationId = null }: ChatPageProps) {
   const { user, accessToken, isAuthenticated } = useAuth();
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -103,8 +101,9 @@ export default function ChatPage({
   const [uploadedDocument, setUploadedDocument] =
     useState<UploadedDocument | null>(null);
 
-  const [activeConversationId, setActiveConversationId] =
-    useState<string | null>(conversationId);
+  const [activeConversationId, setActiveConversationId] = useState<
+    string | null
+  >(conversationId);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -140,7 +139,7 @@ export default function ChatPage({
 
       textareaRef.current.style.height = `${Math.min(
         textareaRef.current.scrollHeight,
-        160
+        160,
       )}px`;
     }
   };
@@ -149,9 +148,7 @@ export default function ChatPage({
   // PDF UPLOAD HANDLER
   // ==========================================
 
-  const handlePdfUpload = async (
-    event: ChangeEvent<HTMLInputElement>
-  ) => {
+  const handlePdfUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
@@ -165,12 +162,9 @@ export default function ChatPage({
       return;
     }
 
-    const hasPdfExtension = file.name
-      .toLowerCase()
-      .endsWith(".pdf");
+    const hasPdfExtension = file.name.toLowerCase().endsWith(".pdf");
 
-    const hasValidMimeType =
-      !file.type || file.type === "application/pdf";
+    const hasValidMimeType = !file.type || file.type === "application/pdf";
 
     if (!hasPdfExtension || !hasValidMimeType) {
       setError("Only valid PDF files are allowed.");
@@ -199,30 +193,22 @@ export default function ChatPage({
 
       console.log("Uploading PDF:", file.name);
 
-      const response = await api.post(
-        "/document-uploads",
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
+      const response = await api.post("/document-uploads", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
 
       const result = response.data;
 
       if (!result?.success) {
-        throw new Error(
-          result?.message || "PDF upload failed."
-        );
+        throw new Error(result?.message || "PDF upload failed.");
       }
 
       const document = result?.data;
 
       if (!document?.documentId) {
-        throw new Error(
-          "Upload completed but document ID was not received."
-        );
+        throw new Error("Upload completed but document ID was not received.");
       }
 
       setUploadedDocument({
@@ -232,17 +218,14 @@ export default function ChatPage({
         totalVectors: document.totalVectors || 0,
       });
 
-      console.log(
-        "PDF uploaded and indexed successfully:",
-        document
-      );
+      console.log("PDF uploaded and indexed successfully:", document);
     } catch (err: any) {
       console.error("PDF Upload Error:", err);
 
       setError(
         err.response?.data?.message ||
           err.message ||
-          "Unable to upload PDF. Please try again."
+          "Unable to upload PDF. Please try again.",
       );
     } finally {
       setUploading(false);
@@ -255,7 +238,7 @@ export default function ChatPage({
 
   const parseSSEEvent = (
     rawEvent: string,
-    onEvent: (eventName: string, data: any) => void
+    onEvent: (eventName: string, data: any) => void,
   ) => {
     let eventName = "message";
     const dataLines: string[] = [];
@@ -329,17 +312,14 @@ export default function ChatPage({
       // 1. Create conversation if it does not exist
 
       if (!currentConversationId) {
-        const conversationResponse = await api.post(
-          "/conversations",
-          {
-            title: message.slice(0, 60),
-          }
-        );
+        const conversationResponse = await api.post("/conversations", {
+          title: message.slice(0, 60),
+        });
 
         if (!conversationResponse.data?.success) {
           throw new Error(
             conversationResponse.data?.message ||
-              "Unable to create conversation."
+              "Unable to create conversation.",
           );
         }
 
@@ -347,9 +327,7 @@ export default function ChatPage({
           conversationResponse.data?.conversation?.conversationId;
 
         if (!currentConversationId) {
-          throw new Error(
-            "Conversation ID not received from server."
-          );
+          throw new Error("Conversation ID not received from server.");
         }
 
         setActiveConversationId(currentConversationId);
@@ -398,8 +376,7 @@ export default function ChatPage({
         try {
           const errorData = await response.json();
 
-          errorMessage =
-            errorData?.message || errorMessage;
+          errorMessage = errorData?.message || errorMessage;
         } catch {
           // Use default error message
         }
@@ -407,19 +384,14 @@ export default function ChatPage({
         throw new Error(errorMessage);
       }
 
-      const contentType =
-        response.headers.get("content-type") || "";
+      const contentType = response.headers.get("content-type") || "";
 
       if (!contentType.includes("text/event-stream")) {
-        throw new Error(
-          "Server did not return an SSE streaming response."
-        );
+        throw new Error("Server did not return an SSE streaming response.");
       }
 
       if (!response.body) {
-        throw new Error(
-          "Streaming response body is unavailable."
-        );
+        throw new Error("Streaming response body is unavailable.");
       }
 
       // 5. Read response stream
@@ -432,10 +404,7 @@ export default function ChatPage({
 
       // 6. Handle SSE events
 
-      const handleSSEEvent = (
-        eventName: string,
-        data: any
-      ) => {
+      const handleSSEEvent = (eventName: string, data: any) => {
         switch (eventName) {
           // ----------------------------------
           // TOKEN EVENT
@@ -457,8 +426,8 @@ export default function ChatPage({
                       ...item,
                       content: streamedContent,
                     }
-                  : item
-              )
+                  : item,
+              ),
             );
 
             break;
@@ -488,8 +457,8 @@ export default function ChatPage({
                           ? data.reason
                           : undefined,
                     }
-                  : item
-              )
+                  : item,
+              ),
             );
 
             console.log("AI Mode:", data?.mode);
@@ -503,9 +472,7 @@ export default function ChatPage({
           // ----------------------------------
 
           case "sources": {
-            const sources: Source[] = Array.isArray(
-              data?.sources
-            )
+            const sources: Source[] = Array.isArray(data?.sources)
               ? data.sources
               : [];
 
@@ -516,8 +483,8 @@ export default function ChatPage({
                       ...item,
                       sources,
                     }
-                  : item
-              )
+                  : item,
+              ),
             );
 
             break;
@@ -529,9 +496,7 @@ export default function ChatPage({
 
           case "done": {
             if (data?.success === false) {
-              throw new Error(
-                "AI response generation failed."
-              );
+              throw new Error("AI response generation failed.");
             }
 
             streamCompleted = true;
@@ -544,9 +509,7 @@ export default function ChatPage({
           // ----------------------------------
 
           case "error": {
-            throw new Error(
-              data?.message || "AI streaming failed."
-            );
+            throw new Error(data?.message || "AI streaming failed.");
           }
 
           default: {
@@ -581,9 +544,7 @@ export default function ChatPage({
 
           if (!boundaryMatch) break;
 
-          buffer = buffer.slice(
-            eventBoundary + boundaryMatch[0].length
-          );
+          buffer = buffer.slice(eventBoundary + boundaryMatch[0].length);
 
           parseSSEEvent(rawEvent, handleSSEEvent);
 
@@ -600,9 +561,7 @@ export default function ChatPage({
       // 9. Verify completion
 
       if (!streamCompleted) {
-        throw new Error(
-          "Connection closed before response completed."
-        );
+        throw new Error("Connection closed before response completed.");
       }
 
       if (!streamedContent.trim()) {
@@ -618,16 +577,11 @@ export default function ChatPage({
 
       if (assistantCreated && !streamedContent) {
         setMessages((previous) =>
-          previous.filter(
-            (item) => item.id !== assistantMessageId
-          )
+          previous.filter((item) => item.id !== assistantMessageId),
         );
       }
 
-      setError(
-        err.message ||
-          "Unable to generate response. Please try again."
-      );
+      setError(err.message || "Unable to generate response. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -637,9 +591,7 @@ export default function ChatPage({
   // FORM SUBMIT
   // ==========================================
 
-  const handleSubmit = (
-    event: FormEvent<HTMLFormElement>
-  ) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     void sendMessage(input);
@@ -668,8 +620,7 @@ export default function ChatPage({
   // USER NAME
   // ==========================================
 
-  const firstName =
-    user?.name?.trim().split(/\s+/)[0] || "there";
+  const firstName = user?.name?.trim().split(/\s+/)[0] || "there";
 
   // ==========================================
   // UI
@@ -677,19 +628,14 @@ export default function ChatPage({
 
   return (
     <div className="flex h-[calc(100dvh-5.25rem)] flex-col overflow-hidden">
-
       {/* TOP CONTROLS */}
 
       <div className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-4 pt-3 sm:px-6">
-
         <button
           type="button"
           className="inline-flex h-9 items-center gap-2 rounded-xl border border-border/70 bg-card/70 px-3 text-xs font-semibold text-foreground backdrop-blur-md transition hover:border-violet-500/40 hover:bg-card"
         >
-          <Sparkles
-            size={14}
-            className="text-violet-500"
-          />
+          <Sparkles size={14} className="text-violet-500" />
 
           <span>DeepSeek V4.1 Flash</span>
 
@@ -697,10 +643,7 @@ export default function ChatPage({
             Cloud
           </span>
 
-          <ChevronDown
-            size={13}
-            className="text-muted-foreground"
-          />
+          <ChevronDown size={13} className="text-muted-foreground" />
         </button>
 
         <button
@@ -709,10 +652,7 @@ export default function ChatPage({
           disabled={loading || uploading}
           className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border/70 bg-card/70 px-3 text-xs font-semibold text-foreground backdrop-blur-md transition hover:border-violet-500/40 hover:bg-card disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Plus
-            size={14}
-            className="text-violet-500"
-          />
+          <Plus size={14} className="text-violet-500" />
 
           <span>New chat</span>
         </button>
@@ -721,10 +661,8 @@ export default function ChatPage({
       {/* CHAT MESSAGES */}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6">
-
         {messages.length === 0 ? (
           <div className="mx-auto flex h-full max-w-3xl flex-col items-center justify-center py-2">
-
             <h1 className="text-center font-heading text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">
               <span className="bg-gradient-to-r from-violet-600 via-indigo-500 to-cyan-500 bg-clip-text text-transparent dark:from-violet-400 dark:via-indigo-300 dark:to-cyan-300">
                 Hello, {firstName}
@@ -738,7 +676,6 @@ export default function ChatPage({
             {/* PROMPT CARDS */}
 
             <div className="mt-5 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-
               {prompts.map((item) => {
                 const Icon = item.icon;
 
@@ -768,15 +705,12 @@ export default function ChatPage({
                   </button>
                 );
               })}
-
             </div>
           </div>
         ) : (
           <div className="mx-auto w-full max-w-3xl space-y-6 py-6">
-
             {messages.map((message) => {
-              const isAssistant =
-                message.role === "assistant";
+              const isAssistant = message.role === "assistant";
 
               return (
                 <div
@@ -785,7 +719,6 @@ export default function ChatPage({
                     isAssistant ? "" : "flex-row-reverse"
                   }`}
                 >
-
                   {/* AVATAR */}
 
                   <div
@@ -795,18 +728,13 @@ export default function ChatPage({
                         : "border border-border bg-card text-foreground"
                     }`}
                   >
-                    {isAssistant ? (
-                      <Sparkles size={15} />
-                    ) : (
-                      <User size={15} />
-                    )}
+                    {isAssistant ? <Sparkles size={15} /> : <User size={15} />}
                   </div>
 
                   {/* MESSAGE */}
 
                   {isAssistant ? (
                     <div className="min-w-0 flex-1 space-y-1 pt-0.5">
-
                       <p className="text-xs font-semibold text-muted-foreground">
                         TeamDesk AI
                       </p>
@@ -825,34 +753,34 @@ export default function ChatPage({
 
                       {/* SOURCES */}
 
-                      {/* {message.sources &&
-                        message.sources.length > 0 && (
-                          <div className="mt-3 space-y-2">
+                      {message.sources && message.sources.length > 0 && (
+                        <div className="mt-3 space-y-2">
+                          <p className="text-xs font-semibold text-muted-foreground">
+                            Sources
+                          </p>
 
-                            <p className="text-xs font-semibold text-muted-foreground">
-                              Sources
-                            </p>
+                          {message.sources.map((source, index) => (
+                            <div
+                              key={`${source.documentId}-${source.chunkIndex}-${index}`}
+                              className="flex items-center gap-2 text-xs text-muted-foreground"
+                            >
+                              <FileText size={13} />
 
-                            {message.sources.map(
-                              (source, index) => (
-                                <div
-                                  key={`${source.documentId}-${source.chunkIndex}-${index}`}
-                                  className="flex items-center gap-2 text-xs text-muted-foreground"
-                                >
-                                  <FileText size={13} />
-
-                                  <span>
-                                    Document: {source.documentId}
+                              <span>
+                                Document: {source.documentId}
+                                {" | "}
+                                Chunk: {source.chunkIndex}
+                                {source.pageNumber != null && (
+                                  <>
                                     {" | "}
-                                    Chunk: {source.chunkIndex}
-                                  </span>
-                                </div>
-                              )
-                            )}
-
-                          </div>
-                        )} */}
-
+                                    Page: {source.pageNumber}
+                                  </>
+                                )}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="max-w-[82%] rounded-3xl rounded-tr-md bg-gradient-to-br from-violet-600 to-indigo-600 px-4 py-2.5 text-[15px] leading-6 text-white shadow-xs">
@@ -861,7 +789,6 @@ export default function ChatPage({
                       </p>
                     </div>
                   )}
-
                 </div>
               );
             })}
@@ -869,17 +796,14 @@ export default function ChatPage({
             {loading && <GlobalLoader variant="chat" />}
 
             <div ref={bottomRef} />
-
           </div>
         )}
-
       </div>
 
       {/* ERROR MESSAGE */}
 
       {error && (
         <div className="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-3xl shrink-0 items-center justify-between gap-4 rounded-xl border border-rose-300/70 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-950/50 dark:text-rose-300">
-
           <span>{error}</span>
 
           <button
@@ -889,7 +813,6 @@ export default function ChatPage({
           >
             Dismiss
           </button>
-
         </div>
       )}
 
@@ -897,13 +820,8 @@ export default function ChatPage({
 
       {uploadedDocument && (
         <div className="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-3xl shrink-0 items-center justify-between gap-2 rounded-xl border border-emerald-300/60 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-950/30 dark:text-emerald-300">
-
           <div className="flex min-w-0 items-center gap-2">
-
-            <FileText
-              size={15}
-              className="shrink-0"
-            />
+            <FileText size={15} className="shrink-0" />
 
             <div className="min-w-0">
               <p className="truncate">
@@ -914,7 +832,6 @@ export default function ChatPage({
                 {uploadedDocument.totalChunks} chunks indexed
               </p>
             </div>
-
           </div>
 
           <button
@@ -925,34 +842,25 @@ export default function ChatPage({
           >
             ×
           </button>
-
         </div>
       )}
 
       {/* CHAT COMPOSER */}
 
       <div className="shrink-0 px-4 pb-3 pt-2 sm:px-6">
-
         <div className="mx-auto w-full max-w-3xl">
-
           <form
             onSubmit={handleSubmit}
             className="rounded-3xl border border-border/85 bg-card/90 shadow-[0_12px_36px_-16px_rgba(15,23,42,0.2)] backdrop-blur-xl transition focus-within:border-violet-500/50 focus-within:ring-4 focus-within:ring-violet-500/10 dark:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.65)]"
           >
-
             {/* TEXTAREA */}
 
             <textarea
               ref={textareaRef}
               value={input}
-              onChange={(event) =>
-                handleInputChange(event.target.value)
-              }
+              onChange={(event) => handleInputChange(event.target.value)}
               onKeyDown={(event) => {
-                if (
-                  event.key === "Enter" &&
-                  !event.shiftKey
-                ) {
+                if (event.key === "Enter" && !event.shiftKey) {
                   event.preventDefault();
                   void sendMessage(input);
                 }
@@ -966,9 +874,7 @@ export default function ChatPage({
             {/* COMPOSER ACTIONS */}
 
             <div className="flex items-center justify-between px-3.5 pb-2.5 pt-1">
-
               <div className="flex items-center gap-1.5">
-
                 {/* HIDDEN PDF INPUT */}
 
                 <input
@@ -985,28 +891,20 @@ export default function ChatPage({
                 <button
                   type="button"
                   title="Upload PDF document"
-                  onClick={() =>
-                    fileInputRef.current?.click()
-                  }
+                  onClick={() => fileInputRef.current?.click()}
                   disabled={uploading || loading}
                   className="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {uploading ? (
-                    <LoaderCircle
-                      size={14}
-                      className="animate-spin"
-                    />
+                    <LoaderCircle size={14} className="animate-spin" />
                   ) : (
                     <Paperclip size={14} />
                   )}
 
                   <span className="hidden sm:inline">
-                    {uploading
-                      ? "Indexing PDF..."
-                      : "Attach PDF"}
+                    {uploading ? "Indexing PDF..." : "Attach PDF"}
                   </span>
                 </button>
-
               </div>
 
               {/* SEND BUTTON */}
@@ -1018,17 +916,12 @@ export default function ChatPage({
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 {loading ? (
-                  <LoaderCircle
-                    size={17}
-                    className="animate-spin"
-                  />
+                  <LoaderCircle size={17} className="animate-spin" />
                 ) : (
                   <ArrowUp size={17} />
                 )}
               </button>
-
             </div>
-
           </form>
 
           {/* FOOTER */}
@@ -1040,10 +933,8 @@ export default function ChatPage({
               TeamDesk AI can make mistakes. Verify important workspace info.
             </span>
           </p>
-
         </div>
       </div>
-
     </div>
   );
 }

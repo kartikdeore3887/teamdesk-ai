@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
@@ -13,6 +12,8 @@ import Register from "./pages/Register";
 
 import ProtectedRoute from "./app/ProtectedRoute";
 import PublicRoute from "./app/PublicRoute";
+
+import MemoryPage from "./features/memory/MemoryPage";
 
 function DashboardLayout() {
   const [darkMode, setDarkMode] = useState(() => {
@@ -85,6 +86,8 @@ function DashboardLayout() {
           <div className="relative z-10">
             {activePage === "AI Assistant" ? (
               <ChatPage />
+            ) : activePage === "Memory" ? (
+              <MemoryPage />
             ) : (
               <Dashboard
                 onOpenAssistant={() => setActivePage("AI Assistant")}

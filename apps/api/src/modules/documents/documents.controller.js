@@ -1,5 +1,7 @@
-
-import { createDocumentService } from "./documents.service.js";
+import {
+  createDocumentService,
+  deleteDocumentService,
+} from "./documents.service.js";
 
 import {
   indexDocument,
@@ -45,6 +47,33 @@ export const uploadDocument = async (req, res, next) => {
       },
     });
 
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const removeDocument = async (req, res, next) => {
+  try {
+    const { tenantId } = req.user;
+    const { documentId } = req.params;
+
+  if (!tenantId || !documentId) {
+  return res.status(400).json({
+    success: false,
+    message: "Tenant ID or document ID missing",
+  });
+}
+
+const result = await deleteDocumentService({
+  tenantId,
+  documentId,
+});
+
+    return res.status(200).json({
+      success: true,
+      message: "Document deleted successfully",
+      data: result,
+    });
   } catch (error) {
     next(error);
   }

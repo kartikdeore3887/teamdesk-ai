@@ -3,9 +3,16 @@ import multer from "multer";
 import path from "node:path";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
 
-// Private upload directory
-const uploadDir = path.resolve(process.cwd(), "uploads", "documents");
+// Stable upload directory relative to this module
+const currentFilePath = fileURLToPath(import.meta.url);
+const currentDir = path.dirname(currentFilePath);
+
+const uploadDir = path.resolve(
+  currentDir,
+  "../../uploads/documents"
+);
 
 // Create directory if it does not exist
 if (!fs.existsSync(uploadDir)) {

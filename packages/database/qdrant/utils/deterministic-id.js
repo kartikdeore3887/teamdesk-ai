@@ -1,4 +1,3 @@
-
 import { createHash } from "node:crypto";
 
 export const generateDeterministicId = ({
@@ -29,18 +28,3 @@ export const generateDeterministicId = ({
     uuidHex.slice(20, 32),
   ].join("-");
 };
-
-
-const input = {
-  tenantId: "org-101",
-  documentId: "doc-501",
-  chunkIndex: 5,
-};
-
-const id1 = generateDeterministicId(input);
-const id2 = generateDeterministicId(input);
-
-console.log("ID 1:", id1);
-console.log("ID 2:", id2);
-console.log("Same ID:", id1 === id2);
-console.log("UUID length:", id1.length);

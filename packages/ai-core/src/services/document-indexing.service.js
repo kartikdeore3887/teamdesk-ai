@@ -1,4 +1,3 @@
-
 import { extractPdfText } from "../rag/pdf-parser.service.js";
 import { splitTextIntoChunks } from "../rag/text-chunker.service.js";
 import { generateEmbeddings } from "../rag/embeddings.service.js";
@@ -9,7 +8,8 @@ import {
 } from "../../../database/qdrant/repositories/vector.repository.js";
 
 import {
-  updateDocumentStatus,
+  claimDocumentForIndexing,
+  updateDocumentStatusIfCurrent,
 } from "../../../database/repositories/document.repository.js";
 
 const CHUNK_SIZE = 500;
@@ -22,39 +22,64 @@ export const indexDocument = async ({
   userId,
   filePath,
 }) => {
+  // Step 1: Validate required inputs
+  if (!tenantId || !documentId || !filePath) {
+    throw new Error("Required document indexing fields are missing.");
+  }
+
+  // Step 2: Atomically claim document for indexing
+  const claimed = await claimDocumentForIndexing(tenantId, documentId);
+
+  if (!claimed) {
+    const error = new Error(
+      "Document is already processing or cannot be indexed.",
+    );
+    error.statusCode = 409;
+    throw error;
+  }
+
   try {
     // Step 1: Validate required inputs
     if (!tenantId || !documentId || !filePath) {
       throw new Error("Required document indexing fields are missing.");
     }
 
-    // Step 2: Update document status
-    await updateDocumentStatus(
-      tenantId,
-      documentId,
-      "processing"
-    );
+    // Step 3: Extract page-wise text from PDF
+    const pages = await extractPdfText(filePath);
 
-    // Step 3: Extract text from PDF
-    const extractedText = await extractPdfText(filePath);
-
-    if (!extractedText?.trim()) {
+    if (!Array.isArray(pages) || !pages.length) {
       throw new Error("No readable text found in PDF.");
     }
 
-    // Step 4: Split extracted text into chunks
-    const chunks = splitTextIntoChunks(
-      extractedText,
-      CHUNK_SIZE,
-      CHUNK_OVERLAP
-    );
+    // Step 4: Generate chunks while preserving page numbers
+    const chunks = [];
+    let chunkIndex = 0;
+
+    for (const page of pages) {
+      const pageChunks = splitTextIntoChunks(
+        page.text,
+        CHUNK_SIZE,
+        CHUNK_OVERLAP,
+      );
+
+      for (const content of pageChunks) {
+        chunks.push({
+          content,
+          pageNumber: page.pageNumber,
+          chunkIndex,
+        });
+
+        chunkIndex++;
+      }
+    }
 
     if (!chunks.length) {
       throw new Error("No chunks generated from PDF.");
     }
 
     // Step 5: Generate embeddings
-    const vectors = await generateEmbeddings(chunks);
+    const chunkContents = chunks.map((chunk) => chunk.content);
+    const vectors = await generateEmbeddings(chunkContents);
 
     // Step 6: Validate generated embeddings
     const isValidEmbeddings =
@@ -64,21 +89,22 @@ export const indexDocument = async ({
         (vector) =>
           Array.isArray(vector) &&
           vector.length === VECTOR_DIMENSIONS &&
-          vector.every(Number.isFinite)
+          vector.every(Number.isFinite),
       );
 
     if (!isValidEmbeddings) {
       throw new Error("Invalid embeddings generated.");
     }
 
-    // Step 7: Store vectors in Qdrant
+    // Step 7: Store vectors with page metadata
     for (let i = 0; i < chunks.length; i++) {
       await insertVector({
         tenantId,
         documentId,
-        content: chunks[i],
+        content: chunks[i].content,
         vector: vectors[i],
-        chunkIndex: i,
+        chunkIndex: chunks[i].chunkIndex,
+        pageNumber: chunks[i].pageNumber,
       });
     }
 
@@ -86,37 +112,46 @@ export const indexDocument = async ({
     const cleanupResult = await deleteStaleChunks(
       tenantId,
       documentId,
-      chunks.length
+      chunks.length,
     );
 
     // Step 9: Mark document as completed
-    await updateDocumentStatus(
+    const completed = await updateDocumentStatusIfCurrent(
       tenantId,
       documentId,
-      "completed"
+      "processing",
+      "completed",
     );
+
+    if (!completed) {
+      throw new Error("Document status changed before indexing completed.");
+    }
 
     return {
       success: true,
       tenantId,
       documentId,
+      totalPages: pages.length,
       totalChunks: chunks.length,
       totalVectors: vectors.length,
       cleanupResult,
     };
-
-  } catch (error) {
-    console.error(
-      "Document indexing failed:",
-      error.message
-    );
+  }  catch (error) {
+    console.error("Document indexing failed:", error.message);
 
     try {
-      await updateDocumentStatus(
+      const markedFailed = await updateDocumentStatusIfCurrent(
         tenantId,
         documentId,
+        "processing",
         "failed"
       );
+
+      if (!markedFailed) {
+        console.warn(
+          "Document status changed before failure update."
+        );
+      }
     } catch (statusError) {
       console.error(
         "Failed to update document status:",
@@ -126,4 +161,5 @@ export const indexDocument = async ({
 
     throw error;
   }
+
 };

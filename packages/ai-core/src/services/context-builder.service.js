@@ -1,21 +1,19 @@
-
 export const buildContext = (relevantChunks) => {
-    if (!Array.isArray(relevantChunks)) {
-        throw new Error("Relevant chunks must be an array");
-    }
+  if (!Array.isArray(relevantChunks)) {
+    throw new Error("Relevant chunks must be an array");
+  }
 
-    const context = relevantChunks
-        .map((item) => item.content)
-        .join("\n\n");
+  const context = relevantChunks.map((item) => item.content).join("\n\n");
 
-    const sources = relevantChunks.map((item) => ({
-        documentId: item.documentId,
-        chunkIndex: item.chunkIndex,
-        score: item.score,
-    }));
+  const sources = relevantChunks.map((item) => ({
+    documentId: item.documentId,
+    chunkIndex: item.chunkIndex,
+    pageNumber: item.pageNumber ?? null,
+    score: item.score,
+  }));
 
-    return {
-        context,
-        sources,
-    };
+  return {
+    context,
+    sources,
+  };
 };

@@ -1,12 +1,16 @@
 
 import api from "../lib/api.ts";
+import type {
+  LoginCredentials,
+  RegisterData,
+} from "../contexts/AuthContext";
 
-export const registerUser = async (userData) => {
+export const registerUser = async (userData: RegisterData) => {
   const response = await api.post("/auth/register", userData);
   return response.data?.data ?? response.data;
 };
 
-export const loginUser = async (credentials) => {
+export const loginUser = async (credentials: LoginCredentials) => {
   const response = await api.post("/auth/login", credentials);
   return response.data?.data ?? response.data;
 };

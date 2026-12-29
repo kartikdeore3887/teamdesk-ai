@@ -40,6 +40,7 @@ const mainNavigation: NavItem[] = [
 
 const workspaceNavigation: NavItem[] = [
   { label: "Integrations", icon: Command },
+  { label: "Memory", icon: BrainCircuit },
   { label: "Analytics", icon: Activity },
   { label: "Team Members", icon: Users },
 ];

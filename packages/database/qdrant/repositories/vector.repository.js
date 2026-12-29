@@ -9,6 +9,7 @@ export const insertVector = async ({
   content,
   vector,
   chunkIndex,
+  pageNumber,
 }) => {
   if (!Array.isArray(vector) || vector.length !== 768) {
     throw new Error("Invalid vector. Expected 768 dimensions.");
@@ -30,6 +31,7 @@ export const insertVector = async ({
           documentId,
           content,
           chunkIndex,
+          pageNumber,
         },
       },
     ],
@@ -100,7 +102,6 @@ export const deleteStaleChunks = async (
   return result;
 };
 
-
 export const searchSimilarVectors = async ({
   tenantId,
   queryVector,
@@ -117,7 +118,7 @@ export const searchSimilarVectors = async ({
 
   if (
     queryVector.some(
-      (value) => typeof value !== "number" || !Number.isFinite(value)
+      (value) => typeof value !== "number" || !Number.isFinite(value),
     )
   ) {
     throw new Error("Query vector not found");
@@ -158,4 +159,3 @@ export const searchSimilarVectors = async ({
 
   return result.points;
 };
-

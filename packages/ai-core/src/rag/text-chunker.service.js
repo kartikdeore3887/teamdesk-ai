@@ -16,27 +16,78 @@ export const splitTextIntoChunks = (
     throw new Error("Invalid text, chunkSize or chunkOverlap");
   }
 
-  // Step 2: Initialize variables
+  // Step 2: Normalize text
+  const normalizedText = text.replace(/\r\n/g, "\n");
+
   const chunks = [];
   let start = 0;
 
-  // Step 3: Create chunks
-  while (start < text.length) {
-    const end = start + chunkSize;
+  // Step 3: Find the best boundary
+  const findBoundary = (start, hardEnd) => {
+    const minEnd = start + Math.floor(chunkSize * 0.5);
+    const window = normalizedText.slice(minEnd, hardEnd);
 
-    const chunk = text.slice(start, end);
+    const patterns = [
+      /\n\s*\n/g, // Paragraph boundary
+      /[.!?]["')\]]*\s+/g, // Sentence boundary
+      /\s+/g, // Word boundary
+    ];
 
-    chunks.push(chunk);
+    for (const pattern of patterns) {
+      let match;
+      let lastMatch = null;
 
-    // Step 4: Stop when text is completed
-    if (end >= text.length) {
+      while ((match = pattern.exec(window)) !== null) {
+        lastMatch = match;
+      }
+
+      if (lastMatch) {
+        return minEnd + lastMatch.index + lastMatch[0].length;
+      }
+    }
+
+    return hardEnd;
+  };
+
+  // Step 4: Create chunks
+  while (start < normalizedText.length) {
+    const hardEnd = Math.min(start + chunkSize, normalizedText.length);
+
+    let end = hardEnd;
+
+    if (hardEnd < normalizedText.length) {
+      end = findBoundary(start, hardEnd);
+    }
+
+    const chunk = normalizedText.slice(start, end).trim();
+
+    if (chunk) {
+      chunks.push(chunk);
+    }
+
+    if (end >= normalizedText.length) {
       break;
     }
 
-    // Step 5: Move to the next chunk
-    start = end - chunkOverlap;
+    // Step 5: Apply word-aware overlap
+let nextStart = end - chunkOverlap;
+
+// Move forward only if a word boundary exists
+while (
+  nextStart < end &&
+  nextStart > 0 &&
+  !/\s/.test(normalizedText[nextStart - 1])
+) {
+  nextStart++;
+}
+
+// If no word boundary exists, preserve character-based overlap
+if (nextStart >= end) {
+  nextStart = end - chunkOverlap;
+}
+
+start = nextStart;
   }
 
-  // Step 6: Return chunks
   return chunks;
 };
